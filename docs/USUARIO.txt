@@ -5,5 +5,5 @@ Mantenha as pastas app e runtime junto ao executavel.
 Nao e necessario instalar Java, Maven ou banco de dados.
 Os dados ficam em %LOCALAPPDATA%\FocusFlow, fora da pasta do programa.
 Use uma unica instancia. Faca backups em Configuracoes.
-Para atualizar a distribuicao, feche o programa inclusive na bandeja e extraia a nova versao em outra pasta.
+Para atualizar, use Configuracoes > Atualizacoes. Pacotes incrementais compativeis sao instalados na mesma pasta; quando indisponiveis ou incompativeis, baixe o ZIP completo e extraia em outra pasta. Termine a sessao de foco antes de atualizar. O backup app.backup.* fica ao lado do executavel; nao exclua ate confirmar o funcionamento.
 O Windows pode exibir um aviso de aplicativo sem assinatura digital.

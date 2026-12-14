@@ -17,9 +17,12 @@ final class ReleaseSupport {
     enum Status { AVAILABLE, CURRENT, NO_RELEASE, NO_ASSET, UNSUPPORTED }
     static final class Result {
         final Status status;
-        final String version, notes, download;
+        final String version, notes, download, incremental, checksums;
         Result(Status status, String version, String notes, String download) {
-            this.status=status; this.version=version; this.notes=notes; this.download=download;
+            this(status,version,notes,download,null,null);
+        }
+        Result(Status status,String version,String notes,String download,String incremental,String checksums){
+            this.status=status; this.version=version; this.notes=notes; this.download=download; this.incremental=incremental; this.checksums=checksums;
         }
     }
     static int[] parts(String value) {
@@ -56,7 +59,13 @@ final class ReleaseSupport {
         if(url==null || !trustedAsset(url,repo,tag,name))return new Result(Status.NO_ASSET,version,"",null);
         String body=notes==null?"":notes.trim();
         if(body.length()>1500)body=body.substring(0,1500)+"…";
-        return new Result(Status.AVAILABLE,version,body,url);
+        String patch=null,sums=null;
+        if(!mobile){
+            String patchName="FocusFlow-"+version+"-Update.zip";
+            String a=assets.get(patchName),b=assets.get("SHA256SUMS.txt");
+            if(trustedAsset(a,repo,tag,patchName)&&trustedAsset(b,repo,tag,"SHA256SUMS.txt")){patch=a;sums=b;}
+        }
+        return new Result(Status.AVAILABLE,version,body,url,patch,sums);
     }
     /** Returns null for no accessible public release; throws for network/rate-limit errors. */
     static String fetch(String repo,String userAgent) throws IOException {

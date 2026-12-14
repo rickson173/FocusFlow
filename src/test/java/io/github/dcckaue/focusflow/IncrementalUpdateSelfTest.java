@@ -1,0 +1,29 @@
+package io.github.dcckaue.focusflow;
+import java.nio.file.*;
+import java.net.URI;
+import java.util.*;
+import java.util.zip.*;
+public final class IncrementalUpdateSelfTest {
+    public static void main(String[] args)throws Exception {
+        Path root=Files.createTempDirectory("ff-test"),app=Files.createDirectories(root.resolve("app"));
+        Files.createDirectories(root.resolve("runtime"));
+        Files.writeString(root.resolve("runtime/release"),"JAVA_VERSION=\"21.0.9\"\nMODULES=\"java.base\"\n");
+        Path dep=Files.writeString(app.resolve("dep.jar"),"dependency");
+        Files.writeString(app.resolve("focusflow-1.0.2.jar"),"old");Files.writeString(app.resolve("FocusFlow.cfg"),"cfg");
+        Properties m=new Properties();m.setProperty("format","1");m.setProperty("runtime.JAVA_VERSION","\"21.0.9\"");m.setProperty("runtime.MODULES","\"java.base\"");m.setProperty("file.dep.jar",IncrementalUpdate.sha(dep));
+        assert IncrementalUpdate.compatible(root,m,"1.0.2");
+        Files.writeString(dep,"changed");assert !IncrementalUpdate.compatible(root,m,"1.0.2");
+        Files.writeString(dep,"dependency");Files.writeString(app.resolve("extra.jar"),"x");assert !IncrementalUpdate.compatible(root,m,"1.0.2");Files.delete(app.resolve("extra.jar"));
+        m.setProperty("runtime.JAVA_VERSION","21.0.10");assert !IncrementalUpdate.compatible(root,m,"1.0.2");
+        Path zip=root.resolve("update.zip"),out=Files.createDirectory(root.resolve("out"));
+        try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(zip))){for(String n:List.of("focusflow-1.0.3.jar","FocusFlow.cfg","update.properties")){z.putNextEntry(new ZipEntry(n));z.write(1);z.closeEntry();}}
+        IncrementalUpdate.extract(zip,out,"1.0.3");assert Files.exists(out.resolve("FocusFlow.cfg"));
+        Path bad=root.resolve("bad.zip");try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(bad))){z.putNextEntry(new ZipEntry("../bad"));z.write(1);z.closeEntry();}
+        boolean rejected=false;try{IncrementalUpdate.extract(bad,out,"1.0.3");}catch(java.io.IOException e){rejected=true;}assert rejected;assert !Files.exists(root.resolve("bad"));
+        assert IncrementalUpdate.trustedRedirect(URI.create("https://release-assets.githubusercontent.com/a?token=x"));assert !IncrementalUpdate.trustedRedirect(URI.create("https://github.com.evil.example/a"));assert !IncrementalUpdate.trustedRedirect(URI.create("http://github.com/a"));
+        String base="https://github.com/rickson173/FocusFlow/releases/download/v1.0.3/";
+        var r=ReleaseSupport.evaluate("1.0.2","v1.0.3",false,false,"",Map.of("FocusFlow-1.0.3-Windows.zip",base+"FocusFlow-1.0.3-Windows.zip","FocusFlow-1.0.3-Update.zip",base+"FocusFlow-1.0.3-Update.zip","SHA256SUMS.txt",base+"SHA256SUMS.txt"),"rickson173/FocusFlow",false);
+        assert r.incremental!=null && r.checksums!=null;
+        System.out.println("IncrementalUpdate: assertions OK");
+    }
+}

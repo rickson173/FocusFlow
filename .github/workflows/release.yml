@@ -64,6 +64,8 @@ jobs:
         run: |
           java -ea -cp 'target/classes;target/test-classes' io.github.dcckaue.focusflow.ReleaseSupportSelfTest
           if ($LASTEXITCODE -ne 0) { throw 'Update regression test failed' }
+          java -ea -cp 'target/classes;target/test-classes' io.github.dcckaue.focusflow.IncrementalUpdateSelfTest
+          if ($LASTEXITCODE -ne 0) { throw 'Incremental update regression test failed' }
       - name: Verify package and calculate SHA256
         shell: pwsh
         env:
@@ -84,12 +86,20 @@ jobs:
           } finally { $archive.Dispose() }
           $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $name" | Set-Content -LiteralPath 'target/dist/SHA256SUMS.txt' -Encoding ascii
+      - name: Generate incremental package from the verified Windows ZIP
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\docs\Gerar-UpdateIncremental.ps1 -Version $env:VERSION
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v7
         with:
           name: focusflow-windows-${{ steps.version.outputs.version }}
           path: |
             target/dist/FocusFlow-${{ steps.version.outputs.version }}-Windows.zip
+            target/dist/FocusFlow-${{ steps.version.outputs.version }}-Update.zip
             target/dist/SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
@@ -118,4 +128,4 @@ jobs:
           set -euo pipefail
           test "$TAG" = "v$VERSION"
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          gh release create "$TAG" "dist/FocusFlow-$VERSION-Windows.zip" dist/SHA256SUMS.txt --verify-tag --draft --title "FocusFlow $VERSION" --notes "Windows x64. Revise as novidades e teste o pacote antes de publicar."
+          gh release create "$TAG" "dist/FocusFlow-$VERSION-Windows.zip" "dist/FocusFlow-$VERSION-Update.zip" dist/SHA256SUMS.txt --verify-tag --draft --title "FocusFlow $VERSION" --notes "Windows x64. Revise as novidades e teste o pacote antes de publicar."

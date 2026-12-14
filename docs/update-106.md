@@ -1,0 +1,7 @@
+# Desktop 106 - Atualizacao incremental (experimental)
+- Titulo, rodape e configuracoes usam a versao publica do recurso Maven. BUILD interno removido do titulo.
+- Distribuicao Windows: download do Update.zip dentro do aplicativo, validacao SHA-256, verificacao de bibliotecas/runtime/configuracao, substituicao da pasta app por processo externo, reinicio e backup local. O Java e o executavel existentes sao preservados. Se a compatibilidade falhar, oferece ZIP completo. O SHA256 confirma integridade do arquivo, nao e assinatura digital independente.
+- Dados em LOCALAPPDATA nao sao modificados pelo aplicador. Termine sessoes de foco. O helper restaura a pasta app quando a troca falha ou o processo novo termina cedo; nao e teste de saude da interface. Em interrupcao brusca, restaure app.backup.* manualmente com o programa fechado. Logs em TEMP/focusflow-update-*/update.log.
+- Ative o workflow atualizado copiando docs/Release-Desktop.yml para .github/workflows/release.yml. Ele gera o pacote completo, Update.zip e SHA256SUMS.txt. Em caso de mudanca do runtime ou dependencias, a atualizacao integral continua necessaria.
+- A versao local Maven continua 1.0.1; o CI aplica a versao da tag. A primeira release com o engine (sugestao v1.0.3) deve ser instalada inteira uma vez. Testar em seguida v1.0.4, sem mudar runtime/dependencias. Nao republicar tags existentes.
+- O BAT e o Mobile nao sao alterados. Teste real no Windows ainda necessario.

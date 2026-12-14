@@ -1,0 +1,108 @@
+package io.github.dcckaue.focusflow;
+
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.security.*;
+import java.util.*;
+import java.util.function.DoubleConsumer;
+import java.util.zip.*;
+
+/** Only updates packaged Windows installations. Development trees are never modified. */
+final class IncrementalUpdate {
+    static final long LIMIT=32L*1024*1024;
+    record Prepared(Path root,Path work,String oldVersion,String newVersion) {
+        void launch() throws IOException {
+            Path system=Path.of(System.getenv("SystemRoot"),"System32","WindowsPowerShell","v1.0","powershell.exe");
+            new ProcessBuilder(system.toString(),"-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",
+                work.resolve("apply.ps1").toString(),"-Root",root.toString(),"-Work",work.toString(),"-OldVersion",oldVersion,
+                "-NewVersion",newVersion,"-ParentPid",Long.toString(ProcessHandle.current().pid()))
+                .directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("launcher.log").toFile()).start();
+        }
+    }
+    static Path installation() {
+        try {
+            if(!System.getProperty("os.name","").startsWith("Windows"))return null;
+            Path jar=Path.of(IncrementalUpdate.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath();
+            if(!jar.getFileName().toString().equals("focusflow-"+GitHubUpdates.VERSION+".jar"))return null;
+            Path app=jar.getParent(),root=app.getParent();
+            if(!app.getFileName().toString().equals("app")||!Files.isRegularFile(root.resolve("FocusFlow.exe"))||!Files.isRegularFile(app.resolve("FocusFlow.cfg"))||!Files.isRegularFile(root.resolve("runtime/release")))return null;
+            return root;
+        }catch(Exception ex){return null;}
+    }
+    static String sha(Path p) throws Exception {
+        MessageDigest d=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=Files.newInputStream(p)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}
+        return HexFormat.of().formatHex(d.digest());
+    }
+    static Properties properties(Path p)throws IOException {Properties props=new Properties();try(InputStream in=Files.newInputStream(p)){props.load(in);}return props;}
+    static boolean compatible(Path root,Properties manifest,String installed)throws Exception {
+        Path app=root.resolve("app");
+        if(!"1".equals(manifest.getProperty("format")))return false;
+        Properties runtime=properties(root.resolve("runtime/release"));
+        for(String key:List.of("JAVA_VERSION","MODULES")){
+            String actual=runtime.getProperty(key);if(actual==null||!actual.equals(manifest.getProperty("runtime."+key)))return false;
+        }
+        Set<String> seen=new HashSet<>();
+        try(var files=Files.list(app)){
+            for(Path p:files.toList()){
+                String n=p.getFileName().toString();
+                if(Files.isSymbolicLink(p)||!Files.isRegularFile(p))return false;
+                if(n.equals("FocusFlow.cfg")||n.equals("focusflow-"+installed+".jar"))continue;
+                String expected=manifest.getProperty("file."+n);if(expected==null||!expected.equals(sha(p)))return false;
+                seen.add("file."+n);
+            }
+        }
+        return manifest.stringPropertyNames().stream().filter(n->n.startsWith("file.")).allMatch(seen::contains);
+    }
+    static Prepared prepare(ReleaseSupport.Result result,DoubleConsumer progress)throws Exception {
+        Path root=installation();if(root==null)throw new IOException("Not a packaged Windows installation");
+        String old=GitHubUpdates.VERSION,next=ReleaseSupport.normalized(result.version);
+        if(ReleaseSupport.compare(next,old)<=0)throw new IOException("Not a newer release");
+        String tag="v"+next,name="FocusFlow-"+next+"-Update.zip";
+        if(!ReleaseSupport.trustedAsset(result.incremental,GitHubUpdates.REPO,tag,name)||!ReleaseSupport.trustedAsset(result.checksums,GitHubUpdates.REPO,tag,"SHA256SUMS.txt"))throw new IOException("Incremental package unavailable");
+        Path work=Files.createTempDirectory("focusflow-update-");
+        Path sums=work.resolve("SHA256SUMS.txt"),zip=work.resolve(name);
+        fetch(result.checksums,sums,65536,p->{});
+        String expected=null;
+        for(String line:Files.readAllLines(sums))if(line.matches("[a-fA-F0-9]{64}  "+java.util.regex.Pattern.quote(name))){if(expected!=null)throw new IOException("Duplicate checksum");expected=line.substring(0,64).toLowerCase(Locale.ROOT);}
+        if(expected==null)throw new IOException("Missing checksum");
+        fetch(result.incremental,zip,LIMIT,progress);
+        if(!expected.equals(sha(zip)))throw new IOException("Download checksum mismatch");
+        extract(zip,work,next);
+        Properties manifest=properties(work.resolve("update.properties"));
+        if(!next.equals(manifest.getProperty("version"))||!compatible(root,manifest,old))throw new IOException("Runtime or dependencies changed; full package required");
+        // The launcher configuration must only change the versioned application JAR.
+        String oldCfg=Files.readString(root.resolve("app/FocusFlow.cfg")).replace("\r\n","\n");
+        String newCfg=Files.readString(work.resolve("FocusFlow.cfg")).replace("\r\n","\n");
+        if(!oldCfg.replace("focusflow-"+old+".jar","focusflow-"+next+".jar").replace("-Djpackage.app-version="+old+"\n","-Djpackage.app-version="+next+"\n").equals(newCfg))throw new IOException("Launcher configuration changed; full package required");
+        try(java.util.jar.JarFile jar=new java.util.jar.JarFile(work.resolve("focusflow-"+next+".jar").toFile())){
+            var entry=jar.getJarEntry("focusflow-version.properties");if(entry==null)throw new IOException("Missing version in JAR");
+            Properties p=new Properties();try(InputStream in=jar.getInputStream(entry)){p.load(in);}if(!next.equals(p.getProperty("version")))throw new IOException("JAR version mismatch");
+        }
+        try(InputStream in=IncrementalUpdate.class.getResourceAsStream("/update/apply.ps1")){if(in==null)throw new IOException("Missing updater");Files.copy(in,work.resolve("apply.ps1"));}
+        // The helper rechecks payload hashes immediately before the replacement.
+        Files.writeString(work.resolve("payload.sha256"),sha(work.resolve("focusflow-"+next+".jar"))+"\n"+sha(work.resolve("FocusFlow.cfg"))+"\n"+sha(root.resolve("app/focusflow-"+old+".jar"))+"\n"+sha(root.resolve("app/FocusFlow.cfg"))+"\n");
+        return new Prepared(root,work,old,next);
+    }
+    static void extract(Path zip,Path work,String version)throws IOException {
+        Set<String> names=Set.of("focusflow-"+version+".jar","FocusFlow.cfg","update.properties");Set<String> seen=new HashSet<>();long total=0;
+        try(ZipInputStream in=new ZipInputStream(Files.newInputStream(zip))){ZipEntry e;byte[] b=new byte[8192];while((e=in.getNextEntry())!=null){
+            String n=e.getName();if(e.isDirectory()||!names.contains(n)||!seen.add(n))throw new IOException("Unexpected ZIP entry");
+            try(OutputStream out=Files.newOutputStream(work.resolve(n),StandardOpenOption.CREATE_NEW)){int k;while((k=in.read(b))!=-1){total+=k;if(total>LIMIT)throw new IOException("Unpacked update too large");out.write(b,0,k);}}
+        }}if(!seen.equals(names))throw new IOException("Incomplete incremental package");
+    }
+    static boolean trustedRedirect(URI u){String h=u.getHost();return "https".equals(u.getScheme())&&u.getUserInfo()==null&&u.getPort()==-1&&("github.com".equalsIgnoreCase(h)||"release-assets.githubusercontent.com".equalsIgnoreCase(h)||"objects.githubusercontent.com".equalsIgnoreCase(h));}
+    private static void fetch(String url,Path dest,long limit,DoubleConsumer progress)throws Exception {
+        URI uri=URI.create(url);
+        for(int i=0;i<5;i++){
+            if(!trustedRedirect(uri))throw new IOException("Untrusted download host");
+            HttpURLConnection c=(HttpURLConnection)uri.toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(20000);c.setRequestProperty("User-Agent","FocusFlow-Desktop/"+GitHubUpdates.VERSION);
+            try{int status=c.getResponseCode();if(status>=300&&status<400){String loc=c.getHeaderField("Location");if(loc==null)throw new IOException("Missing redirect");uri=uri.resolve(loc);continue;}if(status!=200)throw new IOException("Download HTTP "+status);
+                long size=c.getContentLengthLong();if(size>limit)throw new IOException("Update too large");long count=0;long last=0;
+                try(InputStream in=c.getInputStream();OutputStream out=Files.newOutputStream(dest,StandardOpenOption.CREATE_NEW)){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1){count+=n;if(count>limit)throw new IOException("Update too large");out.write(b,0,n);if(size>0&&System.nanoTime()-last>100_000_000L){progress.accept(Math.min(1d,(double)count/size));last=System.nanoTime();}}}
+                if(size>=0&&count!=size)throw new IOException("Incomplete download");progress.accept(1);return;
+            }finally{c.disconnect();}
+        }throw new IOException("Too many redirects");
+    }
+}
