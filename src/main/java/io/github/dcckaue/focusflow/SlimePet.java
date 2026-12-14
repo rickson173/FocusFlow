@@ -65,12 +65,9 @@ final class SlimePet {
         stage.showingProperty().addListener((o,a,b)->sync());
         stage.iconifiedProperty().addListener((o,a,b)->sync());
         stage.focusedProperty().addListener((o,a,b)->sync());
-        // Hide immediately on scroll/layout changes; the next pulse revalidates the position.
-        scroll.vvalueProperty().addListener((o,a,b)->invalidatePosition());
-        scroll.hvalueProperty().addListener((o,a,b)->invalidatePosition());
-        layers.widthProperty().addListener((o,a,b)->invalidatePosition());
-        layers.heightProperty().addListener((o,a,b)->invalidatePosition());
-        content.getChildren().addListener((javafx.collections.ListChangeListener<Node>) c -> invalidatePosition());
+        // The animation pulse validates the current viewport geometry. Never hide the
+        // overlay on every scroll/layout event: continuous scrolling would otherwise
+        // alternate invisible and visible frames even in the stationary sidebar.
         // Keep the canvas transparent to picking. Capture only actual pet gestures at the
         // common ancestor, even if the pointer later crosses a control while dragging.
         layers.addEventFilter(MouseEvent.MOUSE_PRESSED,this::press);
@@ -235,7 +232,25 @@ final class SlimePet {
         List<Area> free=freeAreas();
         if(free.isEmpty()){invalidatePosition();positioned=false;return;}
         Area a=positioned?containing(free):null;
-        if(a==null){invalidatePosition();place(free,null);action=Action.WALK;actionTime=0;nextAction=age+3.5;return;}
+        if(a==null){
+            // If a moving card covers the current position, move to the stable sidebar
+            // where possible. Otherwise use the closest available clear rectangle.
+            // Relocate and paint in this same pulse, without an invisible frame.
+            holding=false;lastTapNanos=0;
+            Area side=bounds(sidebarSpace);
+            if(side!=null)side=side.intersect(new Area(0,0,layers.getWidth(),layers.getHeight()));
+            if(side!=null && side.fits())a=side;
+            else {
+                double best=Double.POSITIVE_INFINITY;
+                for(Area candidate:free){
+                    double distance=Math.hypot(candidate.clampX(x)-x,candidate.clampY(y)-y);
+                    if(distance<best){best=distance;a=candidate;}
+                }
+            }
+            x=a.clampX(x);y=a.clampY(y);target(a);positioned=true;
+            action=Action.WALK;actionTime=0;nextAction=age+3.5;
+            canvas.relocate(x,y);draw(animated());canvas.setVisible(true);return;
+        }
         boolean animated=animated();
         if(holding){canvas.relocate(x,y);draw(animated);canvas.setVisible(true);return;}
         age+=.04;actionTime+=.04;

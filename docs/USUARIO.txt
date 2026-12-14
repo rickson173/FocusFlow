@@ -1,4 +1,4 @@
-FocusFlow 1.0.0 - Windows
+﻿FocusFlow - Windows
 
 Extraia TODO o ZIP para uma pasta. Abra FocusFlow.exe dentro de FocusFlow.
 Mantenha as pastas app e runtime junto ao executavel.
