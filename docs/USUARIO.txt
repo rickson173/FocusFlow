@@ -1,0 +1,9 @@
+FocusFlow 1.0.0 - Windows
+
+Extraia TODO o ZIP para uma pasta. Abra FocusFlow.exe dentro de FocusFlow.
+Mantenha as pastas app e runtime junto ao executavel.
+Nao e necessario instalar Java, Maven ou banco de dados.
+Os dados ficam em %LOCALAPPDATA%\FocusFlow, fora da pasta do programa.
+Use uma unica instancia. Faca backups em Configuracoes.
+Para atualizar a distribuicao, feche o programa inclusive na bandeja e extraia a nova versao em outra pasta.
+O Windows pode exibir um aviso de aplicativo sem assinatura digital.

@@ -1,0 +1,48 @@
+/* Elemental — Fogo / noite vulcânica */
+.root { -fx-base: #351c16; -fx-background: #1d120f; -fx-accent: #f97316; -fx-focus-color: #fb923c; -fx-faint-focus-color: #fb923c22; -fx-text-base-color: #fff1e8; -fx-control-inner-background: #351c16; }
+.root-pane, .workspace, .workspace > .viewport { -fx-background-color: linear-gradient(to bottom right, #1b100d, #2b1712); }
+.sidebar { -fx-background-color: linear-gradient(to bottom, #2b1712, #22120e); -fx-border-color: transparent #5b3428 transparent transparent; }
+.label, .check-box { -fx-text-fill: #fff1e8; }
+.muted, .eyebrow, .axis { -fx-text-fill: #d9b7aa; -fx-tick-label-fill: #d9b7aa; }
+.brand, .metric-value { -fx-text-fill: #ffb67a; }
+.panel, .dialog-pane, .dialog-pane.modern-dialog, .focusflow-dialog, .dialog-card { -fx-background-color: #2a1813; -fx-border-color: #5b3428; }
+.modern-dialog .modern-dialog-header { -fx-border-color: transparent transparent #5b3428 transparent; }
+.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.primary:hover { -fx-background-color: #fb923c; }
+.secondary, .focusflow-dialog .button-bar .button { -fx-background-color: #40261f; -fx-text-fill: #fff1e8; }
+.secondary:hover, .focusflow-dialog .button-bar .button:hover { -fx-background-color: #553228; }
+.focusflow-dialog .button-bar .button.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.nav { -fx-text-fill: #edd0c2; }
+.nav-icon-line { -fx-stroke: #efc0a5; }
+.sidebar .nav:hover { -fx-background-color: #583125; -fx-text-fill: white; }
+.sidebar .nav.selected, .sidebar .nav.selected:hover { -fx-background-color: transparent; -fx-text-fill: white; }
+.nav:hover .nav-icon-line, .nav.selected .nav-icon-line { -fx-stroke: white; }
+.text-field, .text-area, .spinner, .combo-box, .date-picker, .text-area .content, .planning-tag { -fx-background-color: #3a241d; -fx-text-fill: #fff1e8; -fx-prompt-text-fill: #d9b7aa; }
+.focus-field, .focus-floating, .category-tile { -fx-background-color: #341f19; -fx-border-color: #644032; }
+.category-tile:hover { -fx-background-color: #472820; -fx-border-color: #fb923c; }
+.focus-ring-track { -fx-stroke: #5b3428; }
+.focus-ring-progress { -fx-stroke: #ff9b52; }
+.focus-phase { -fx-text-fill: #ffb67a; }
+.progress-bar > .track { -fx-background-color: #5b3428; }
+.progress-bar > .bar { -fx-background-color: #fb923c; }
+.dashboard-quick-progress.dashboard-goal-complete > .bar { -fx-background-color: #22c55e; }
+.default-color0.chart-bar, .statistics-chart .chart-bar { -fx-bar-fill: #fb923c; }
+.chart-bar:hover, .statistics-chart .chart-bar:hover { -fx-bar-fill: #ffb67a; }
+.separator .line, .chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-border-color: #5b3428; -fx-stroke: #5b3428; }
+.dashboard-period, .dashboard-date-action { -fx-border-color: #5b3428; -fx-text-fill: #edd0c2; }
+.dashboard-period:hover, .dashboard-date-action:hover, .dashboard-link:hover { -fx-background-color: #40261f; }
+.dashboard-period:selected, .dashboard-period:selected:hover { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.dashboard-link, .statistics-goal-rate { -fx-text-fill: #ffb67a; }
+.dashboard-deadline-today { -fx-background-color: #4e2d22; -fx-text-fill: #ffd5b0; }
+.calendar-day { -fx-background-color: #3a241d; -fx-border-color: #5b3428; }
+.calendar-day-selected, .calendar-day:hover { -fx-background-color: #5a3425; -fx-border-color: #fb923c; }
+.calendar-day-badge { -fx-background-color: #5a3425; }
+.calendar-day-today { -fx-border-color: #fb923c; }
+.date-picker-popup, .date-picker-popup .month-year-pane, .date-picker-popup .calendar-grid { -fx-background-color: #2a1813; }
+.date-picker-popup .day-cell { -fx-background-color: #3a241d; -fx-text-fill: #fff1e8; }
+.date-picker-popup .day-cell:hover, .date-picker-popup .day-cell.selected { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.settings-card .settings-outline { -fx-border-color: #7a5548; }
+.settings-card .settings-outline:hover { -fx-background-color: #40261f; -fx-border-color: #fb923c; }
+.settings-card .settings-danger { -fx-border-color: #ef4444; -fx-text-fill: #fca5a5; }
+.elemental-choice { -fx-border-color: #7a5548; }
+.elemental-choice:selected { -fx-background-color: #4e2d22; -fx-border-color: #fb923c; -fx-text-fill: white; }

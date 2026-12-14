@@ -1,0 +1,12 @@
+# Desktop 078 — cronômetro e histórico
+
+Pré-requisito: Desktop 077. Sem alterações no projeto Android. Banco permanece na versão 4; não volte para executáveis antigos após registrar novos eventos. Exporte um backup e copie focusflow.db com o aplicativo fechado.
+
+- FocusSnapshot é portátil, usa UTC como âncora e duração restante em milissegundos; o Countdown restaura a partir do snapshot e continua por relógio monotônico. Pausa não consome tempo. O offset da origem pode ser fornecido pelo futuro transporte, mas ainda não é medido automaticamente.
+- START, PAUSE, RESUME, FINISH, CANCEL e INTERRUPT têm validação de estado e identidade. A ordem é causal, não por horário de parede. O estado ativo ocupa a entidade FOCUS/active, de modo que dois inícios concorrentes geram conflito.
+- FINISH de foco e CREATE de SESSION compartilham lote, UUID de intervalo e transação. O receptor espera ambas as partes; a sequência original adjacente e o conteúdo são validados. Eventos antigos válidos sem batch também podem ser correlacionados pela sequência original, horário e UUID. Descanso não gera sessão. Histórico BASELINE pode ser importado independentemente; alterações comuns de SESSION sem par permanecem pendentes.
+- Resolução de ramos de foco ainda não concluídos é suportada por API interna; conflitos com FINISH no trecho divergente, resoluções concorrentes, histórico avulso e manutenção continuam pendentes. Não se remove um pomodoro automaticamente. Interface de escolha e reconciliação de sessões concluídas ainda não estão prontas.
+- Estado válido persistido é restaurado após encerramento inesperado; se já expirou, o ciclo normal de conclusão é acionado. Sair explicitamente mantém o comportamento anterior de cancelar o intervalo. Snapshots legados inválidos são interrompidos. O offset no restauro local é zero até existir medição; não é seguro ativar o transporte sem integração de recarga da UI, offset por origem e tratamento de conflitos.
+- APIs LocalData.applyReady/resolveSync devem ser chamadas com interface quiescente; a rede ainda não é habilitada. O futuro coordenador deve parar o ticker, aplicar/recarregar dados e restaurar o head selecionado antes de reativar controles.
+
+Testes: compilar classes sem JavaFX e todos os testes via javac. SyncTemporalTest cobre projeção, offset, pausa, expiração, transições, pareamento e patch do histórico. SyncTemporalIntegrationTest cobre espera da segunda parte, rollback via trigger, deduplicação e conflito de início. A execução JDBC requer o driver do pom.xml.

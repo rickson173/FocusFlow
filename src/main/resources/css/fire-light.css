@@ -1,0 +1,45 @@
+/* Elemental — Fogo / amanhecer quente */
+.root { -fx-base: #fff3eb; -fx-background: #fff8f3; -fx-accent: #d97706; -fx-focus-color: #ea580c; -fx-faint-focus-color: #ea580c22; -fx-control-inner-background: #fffaf7; -fx-text-base-color: #5a2414; }
+.root-pane, .workspace, .workspace > .viewport { -fx-background-color: linear-gradient(to bottom right, #fff7f1, #ffe9da); }
+.sidebar { -fx-background-color: linear-gradient(to bottom, #fff0e5, #ffe4d0); -fx-border-color: transparent #f0c3a1 transparent transparent; }
+.label, .check-box { -fx-text-fill: #5a2414; }
+.muted, .eyebrow, .axis { -fx-text-fill: #9a5f44; -fx-tick-label-fill: #9a5f44; }
+.brand, .metric-value { -fx-text-fill: #b45309; }
+.panel, .dialog-pane, .dialog-pane.modern-dialog, .focusflow-dialog, .dialog-card { -fx-background-color: #fffaf7; -fx-border-color: #f0d1bd; }
+.modern-dialog .modern-dialog-header { -fx-border-color: transparent transparent #f0d1bd transparent; }
+.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.primary:hover { -fx-background-color: #ea580c; }
+.secondary, .focusflow-dialog .button-bar .button { -fx-background-color: #fde7d8; -fx-text-fill: #5a2414; }
+.secondary:hover, .focusflow-dialog .button-bar .button:hover { -fx-background-color: #f7dbc8; }
+.focusflow-dialog .button-bar .button.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.nav { -fx-text-fill: #8a4b31; }
+.nav-icon-line { -fx-stroke: #ac6a49; }
+.sidebar .nav:hover { -fx-background-color: #d97706; -fx-text-fill: white; }
+.sidebar .nav.selected, .sidebar .nav.selected:hover { -fx-background-color: transparent; -fx-text-fill: white; }
+.nav:hover .nav-icon-line, .nav.selected .nav-icon-line { -fx-stroke: white; }
+.text-field, .text-area, .spinner, .combo-box, .date-picker, .text-area .content, .planning-tag { -fx-background-color: #fff1e6; -fx-text-fill: #5a2414; -fx-prompt-text-fill: #9a5f44; }
+.focus-field, .focus-floating, .category-tile { -fx-background-color: #fff6ef; -fx-border-color: #f0d1bd; }
+.category-tile:hover { -fx-background-color: #ffeadd; -fx-border-color: #ea580c; }
+.focus-ring-track { -fx-stroke: #f0d1bd; }
+.focus-ring-progress { -fx-stroke: #d97706; }
+.focus-phase { -fx-text-fill: #b45309; }
+.progress-bar > .track { -fx-background-color: #f0d1bd; }
+.progress-bar > .bar { -fx-background-color: #ea580c; }
+.dashboard-quick-progress.dashboard-goal-complete > .bar { -fx-background-color: #16a34a; }
+.default-color0.chart-bar, .statistics-chart .chart-bar { -fx-bar-fill: #ea580c; }
+.chart-bar:hover, .statistics-chart .chart-bar:hover { -fx-bar-fill: #b45309; }
+.separator .line, .chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-border-color: #f0d1bd; -fx-stroke: #f0d1bd; }
+.dashboard-period, .dashboard-date-action { -fx-border-color: #f0d1bd; -fx-text-fill: #8a4b31; }
+.dashboard-period:hover, .dashboard-date-action:hover, .dashboard-link:hover { -fx-background-color: #fde7d8; }
+.dashboard-period:selected, .dashboard-period:selected:hover { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.dashboard-link, .statistics-goal-rate { -fx-text-fill: #b45309; }
+.dashboard-deadline-today { -fx-background-color: #fee7d8; -fx-text-fill: #b45309; }
+.calendar-day { -fx-background-color: #fff1e6; -fx-border-color: #f0d1bd; }
+.calendar-day-selected, .calendar-day:hover { -fx-background-color: #ffd8bf; -fx-border-color: #ea580c; }
+.calendar-day-badge { -fx-background-color: #ffd8bf; }
+.calendar-day-today { -fx-border-color: #ea580c; }
+.settings-card .settings-outline { -fx-border-color: #e3c4b0; }
+.settings-card .settings-outline:hover { -fx-background-color: #fde7d8; -fx-border-color: #ea580c; }
+.settings-card .settings-danger { -fx-border-color: #dc2626; -fx-text-fill: #b91c1c; }
+.elemental-choice { -fx-border-color: #e3c4b0; }
+.elemental-choice:selected { -fx-background-color: #ffe7d6; -fx-border-color: #ea580c; -fx-text-fill: #5a2414; }

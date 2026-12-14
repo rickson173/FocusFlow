@@ -1,0 +1,351 @@
+.root { -fx-font-family: 'Segoe UI'; -fx-font-size: 13px; -fx-base: #1b1e29; -fx-background: #101218; -fx-text-fill: #e8eaf2; }
+.root-pane, .workspace, .workspace > .viewport { -fx-background-color: #101218; }
+.sidebar { -fx-background-color: #181b24; -fx-border-color: transparent #2b3040 transparent transparent; }
+.label { -fx-text-fill: #e8eaf2; }
+.brand { -fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #b69aff; }
+.eyebrow { -fx-font-size: 10px; -fx-text-fill: #9ca3b6; }
+.heading { -fx-font-size: 30px; -fx-font-weight: bold; }
+.muted { -fx-text-fill: #a3aabd; }
+.online { -fx-text-fill: #65d6a0; }
+.panel { -fx-background-color: #1b1e29; -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-color: #303545; }
+.section-title { -fx-font-size: 17px; -fx-font-weight: bold; }
+.metric-value { -fx-font-size: 29px; -fx-font-weight: bold; -fx-text-fill: #b69aff; }
+.clock { -fx-font-size: 65px; -fx-font-weight: bold; -fx-padding: 22 0; }
+.button { -fx-cursor: hand; -fx-background-radius: 7; -fx-text-fill: #e8eaf2; -fx-padding: 10 15; }
+.nav { -fx-background-color: transparent; -fx-text-fill: #b6bdce; }
+.nav:hover, .nav.selected { -fx-background-color: #34294f; -fx-text-fill: #c6b1ff; }
+.primary { -fx-background-color: #7543dc; -fx-font-weight: bold; }
+.primary:hover { -fx-background-color: #8654ed; }
+.secondary { -fx-background-color: #303545; }
+.secondary:hover { -fx-background-color: #41485b; }
+.separator .line { -fx-border-color: #303545; }
+
+.goal-name { -fx-font-size: 18px; -fx-font-weight: bold; }
+.text-field, .text-area, .spinner { -fx-background-color: #252938; -fx-text-fill: #e8eaf2; -fx-prompt-text-fill: #9299ab; }
+.text-area .content { -fx-background-color: #252938; }
+.check-box { -fx-text-fill: #e8eaf2; }
+.dialog-pane { -fx-background-color: #1b1e29; }
+
+.task-overdue { -fx-text-fill: #fca5a5; }
+.task-done { -fx-opacity: .65; }
+.combo-box, .date-picker { -fx-background-color: #252938; }
+
+.progress-bar { -fx-pref-height: 9px; }
+.progress-bar > .track { -fx-background-color: #303545; -fx-background-radius: 8; }
+.progress-bar > .bar { -fx-background-color: #8b5cf6; -fx-background-radius: 8; -fx-background-insets: 0; }
+
+/* Dashboard activity chart */
+.chart { -fx-padding: 8 0 0 0; }
+.chart-plot-background { -fx-background-color: transparent; }
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-stroke: #303545; }
+.chart-alternative-row-fill { -fx-fill: transparent; }
+.axis { -fx-tick-label-fill: #a3aabd; }
+.default-color0.chart-bar { -fx-bar-fill: #8b5cf6; }
+.chart-bar:hover { -fx-bar-fill: #b69aff; }
+
+/* Editor actions override the platform's default-button gradient. */
+.editor-dialog .button-bar { -fx-padding: 10 15 15 15; }
+.editor-dialog .button-bar .button { -fx-background-insets: 0; -fx-min-height: 38px; -fx-background-radius: 8; -fx-border-radius: 8; -fx-padding: 9 18; }
+.editor-dialog .button-bar .button.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold; -fx-border-color: transparent; }
+.editor-dialog .button-bar .button.primary:hover { -fx-background-color: derive(-fx-accent, 12%); }
+.editor-dialog .button-bar .button.primary:pressed { -fx-background-color: derive(-fx-accent, -12%); }
+.editor-dialog .button-bar .button.primary:disabled { -fx-opacity: 0.55; }
+.editor-dialog .button-bar .button:focused { -fx-border-color: -fx-focus-color; }
+.editor-dialog .text-field, .editor-dialog .combo-box, .editor-dialog .date-picker, .editor-dialog .spinner { -fx-min-height: 34px; }
+.activity-row { -fx-padding: 10 0; -fx-border-color: transparent transparent #303545 transparent; }
+
+/* Consistent vector navigation icons */
+.nav { -fx-min-height: 44px; -fx-padding: 8 11; -fx-font-size: 13px; }
+.nav-icon-line { -fx-stroke: #b6bdce; }
+.nav:hover .nav-icon-line, .nav.selected .nav-icon-line { -fx-stroke: white; }
+
+.brand-mark { -fx-background-color: -fx-accent; -fx-background-radius: 10; }
+
+/* Focus workspace: fixed circular dial and compact controls. */
+.focus-panel .combo-box, .focus-panel .spinner { -fx-min-height: 36px; -fx-background-radius: 7px; }
+.focus-panel .spinner .text-field { -fx-alignment: center; -fx-font-size: 15px; -fx-font-weight: bold; }
+.focus-panel .spinner .increment-arrow-button, .focus-panel .spinner .decrement-arrow-button { -fx-padding: 4px 10px; }
+.focus-panel .focus-clock { -fx-font-size: 52px; -fx-padding: 0; -fx-font-weight: bold; }
+.focus-phase { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -fx-accent; }
+.focus-status { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; }
+.focus-ring-track { -fx-fill: transparent; -fx-stroke: #353a4b; -fx-stroke-width: 12px; }
+.focus-ring-progress { -fx-fill: transparent; -fx-stroke: -fx-accent; -fx-stroke-width: 12px; -fx-stroke-line-cap: round; }
+.focus-dial:resting .focus-ring-progress { -fx-stroke: #0891b2; }
+.focus-dial:resting .focus-phase { -fx-text-fill: #0891b2; }
+.focus-dial:paused .focus-ring-progress { -fx-stroke: #8b93a7; }
+.focus-dial:paused .focus-phase { -fx-text-fill: #8b93a7; }
+.focus-action { -fx-min-height: 40px; -fx-background-insets: 0; -fx-background-radius: 9px; }
+
+/* Planning workspace */
+.planning-tabs { -fx-padding: 2 0 4 0; }
+.planning-tab, .planning-action { -fx-min-height: 42px; -fx-background-insets: 0; }
+.planning-tab.primary .nav-icon-line { -fx-stroke: white; }
+.planning-toolbar .text-field, .planning-toolbar .combo-box, .template-search { -fx-min-height: 39px; -fx-background-radius: 8px; -fx-padding: 6 10; }
+.planning-toolbar .button { -fx-min-height: 39px; -fx-background-insets: 0; }
+.planning-card { -fx-spacing: 9px; }
+.planning-card .button { -fx-padding: 7 12; -fx-background-insets: 0; }
+.planning-card .check-box .box { -fx-background-radius: 5px; -fx-border-radius: 5px; -fx-border-color: #72798b; -fx-padding: 4px; }
+.planning-card .check-box:selected .box { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.planning-card .check-box:selected .mark { -fx-background-color: white; }
+.planning-tag { -fx-background-color: #252938; -fx-background-radius: 6px; -fx-padding: 4 9; -fx-font-size: 12px; }
+.category-tile { -fx-background-color: #252938; -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-color: #41465a; -fx-padding: 12; -fx-cursor: hand; }
+.category-tile:hover, .category-tile:focused { -fx-border-color: -fx-accent; -fx-background-color: derive(-fx-accent,-65%); }
+.category-symbol { -fx-font-size: 27px; -fx-text-fill: -fx-accent; -fx-font-weight: bold; }
+.category-title { -fx-font-size: 14px; -fx-font-weight: bold; }
+
+/* Compact interest cards */
+.category-tile { -fx-background-color: #1b1e29; -fx-background-insets: 0; -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-color: #363b4b; -fx-padding: 15 16; -fx-alignment: top-left; }
+.category-tile:hover { -fx-background-color: #232735; -fx-border-color: #626b83; }
+.category-tile:focused { -fx-border-color: -fx-accent; }
+.category-tile:pressed { -fx-background-color: #292d3b; }
+.category-title { -fx-font-size: 15px; -fx-font-weight: bold; }
+.category-arrow { -fx-stroke: #9ca3af; }
+.template-scroll { -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }
+
+/* Calendar popup and editor polish */
+.date-picker-popup { -fx-background-color: #1b1e29; -fx-background-insets: 0; -fx-border-color: #363b4b; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 10; }
+.date-picker-popup .month-year-pane { -fx-background-color: #1b1e29; -fx-padding: 8; }
+.date-picker-popup .month-year-pane .label { -fx-text-fill: #e8eaf2; -fx-font-weight: bold; }
+.date-picker-popup .spinner .button { -fx-background-color: #252938; -fx-background-insets: 0; -fx-padding: 6; }
+.date-picker-popup .spinner .button .left-arrow, .date-picker-popup .spinner .button .right-arrow { -fx-background-color: #e8eaf2; }
+.date-picker-popup .calendar-grid { -fx-background-color: #1b1e29; -fx-padding: 4; -fx-hgap: 3; -fx-vgap: 3; }
+.date-picker-popup .day-name-cell { -fx-background-color: transparent; -fx-text-fill: #9299ab; -fx-font-weight: bold; }
+.date-picker-popup .day-cell { -fx-background-color: #252938; -fx-background-insets: 0; -fx-background-radius: 6; -fx-border-color: transparent; -fx-text-fill: #e8eaf2; -fx-pref-width: 34px; -fx-pref-height: 32px; }
+.date-picker-popup .day-cell.previous-month, .date-picker-popup .day-cell.next-month { -fx-text-fill: #9299ab; -fx-opacity: .65; }
+.date-picker-popup .day-cell.today { -fx-border-color: -fx-accent; -fx-border-radius: 6; }
+.date-picker-popup .day-cell:hover, .date-picker-popup .day-cell.selected { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.editor-dialog .text-field, .editor-dialog .combo-box, .editor-dialog .date-picker { -fx-background-radius: 8; -fx-border-radius: 8; -fx-min-height: 38px; }
+.editor-dialog .date-picker .arrow-button { -fx-background-color: #252938; -fx-background-radius: 0 8 8 0; }
+.editor-dialog .date-picker .arrow-button .arrow { -fx-background-color: #e8eaf2; }
+.editor-dialog .text-area, .editor-dialog .text-area .content { -fx-background-radius: 8; }
+
+/* Task priority: colored left edge, independent of category and theme accent. */
+.panel.planning-card.task-priority-baixa { -fx-border-color: #303545 #303545 #303545 #22c55e; -fx-border-width: 1 1 1 4; }
+.panel.planning-card.task-priority-normal { -fx-border-color: #303545 #303545 #303545 #eab308; -fx-border-width: 1 1 1 4; }
+.panel.planning-card.task-priority-alta { -fx-border-color: #303545 #303545 #303545 #ef4444; -fx-border-width: 1 1 1 4; }
+
+/* Task planning calendar */
+.calendar-panel { -fx-spacing: 10; }
+.calendar-weekday { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #8f97ab; }
+.task-calendar-grid { -fx-padding: 6 2 0 2; }
+.calendar-day {
+    -fx-background-color: #202536;
+    -fx-border-color: #303545;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 0;
+    -fx-min-width: 0px;
+    -fx-min-height: 54px;
+}
+.calendar-day:hover { -fx-background-color: #272d40; -fx-border-color: #4f46e5; }
+.calendar-day .label { -fx-text-fill: #edf0f7; }
+.calendar-day-number { -fx-font-size: 18px; -fx-font-weight: bold; }
+.calendar-day-badge {
+    -fx-background-color: rgba(139, 92, 246, 0.18);
+    -fx-text-fill: #c7b6ff;
+    -fx-background-radius: 999;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.calendar-day-today {
+    -fx-border-color: #8b5cf6;
+    -fx-effect: dropshadow(gaussian, rgba(139,92,246,0.18), 12, 0.25, 0, 0);
+}
+.calendar-day-selected {
+    -fx-background-color: linear-gradient(to bottom right, rgba(117,67,220,0.28), rgba(117,67,220,0.18));
+    -fx-border-color: #8b5cf6;
+}
+.calendar-day-has-tasks { -fx-border-color: #4b5568; }
+
+.calendar-day-selected { -fx-border-color: -fx-accent; }
+
+/* Focus layout refinement, preserving vector countdown and theme accent. */
+.focus-panel { -fx-spacing: 16; -fx-padding: 24; }
+.focus-field { -fx-background-color: #202430; -fx-border-color: #303545; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 12; }
+.focus-panel .combo-box, .focus-panel .spinner { -fx-min-height: 42px; }
+.focus-panel .focus-status { -fx-font-size: 16px; }
+
+/* Motion 030: one sliding background, with native accessible navigation buttons. */
+.sidebar .nav-indicator { -fx-background-color: -fx-accent; -fx-background-radius: 8; }
+.sidebar .nav.selected, .sidebar .nav.selected:hover { -fx-background-color: transparent; -fx-text-fill: white; }
+.sidebar .nav:hover { -fx-background-color: derive(-fx-accent, -25%); -fx-text-fill: white; }
+.sidebar .nav.selected:hover { -fx-background-color: transparent; }
+
+/* Settings cards — visual refinement */
+.settings-card { -fx-spacing: 14; -fx-padding: 22; -fx-background-radius: 16; -fx-border-radius: 16; }
+.settings-card .section-title { -fx-font-size: 17px; }
+.settings-card .settings-action { -fx-background-radius: 20; -fx-border-radius: 20; -fx-background-insets: 0; -fx-padding: 8 16; -fx-min-height: 38; }
+.settings-card .settings-outline { -fx-background-color: transparent; -fx-border-color: #42495a; -fx-border-width: 1; }
+.settings-card .settings-outline:hover { -fx-background-color: #272c38; -fx-border-color: -fx-accent; }
+.settings-card .settings-danger { -fx-text-fill: #f87171; -fx-border-color: #ef4444; }
+.settings-card .settings-danger:hover { -fx-background-color: #ef444419; -fx-border-color: #f87171; }
+.settings-card .check-box { -fx-padding: 3 0; }
+
+
+.focus-caption { -fx-alignment: center-left; }
+.focus-icon-box {
+    -fx-background-color: rgba(255,255,255,0.04);
+    -fx-border-color: rgba(255,255,255,0.06);
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+.focus-field-rich { -fx-spacing: 8; }
+.focus-field-rich .muted { -fx-font-size: 12px; -fx-font-weight: 600; }
+.focus-floating {
+    -fx-background-color: #1a1f2b;
+    -fx-border-color: #303545;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 10 14;
+}
+.focus-panel .check-box { -fx-padding: 0; }
+.focus-action {
+    -fx-min-height: 42px;
+    -fx-padding: 0 16;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10px;
+    -fx-alignment: center;
+}
+.focus-action .svg-path { -fx-stroke-width: 1.8; }
+
+/* Consistent action buttons in all FocusFlow dialogs, including standard alerts. */
+.focusflow-dialog .button-bar .button {
+    -fx-background-color: #303545;
+    -fx-background-insets: 0;
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-text-fill: #e8eaf2;
+    -fx-min-height: 38;
+    -fx-padding: 9 18;
+}
+.focusflow-dialog .button-bar .button:hover { -fx-background-color: #41485b; }
+.focusflow-dialog .button-bar .button:pressed { -fx-background-color: #252938; }
+.focusflow-dialog .button-bar .button.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold; }
+.focusflow-dialog .button-bar .button.primary:hover { -fx-background-color: derive(-fx-accent, 12%); }
+.focusflow-dialog .button-bar .button.primary:pressed { -fx-background-color: derive(-fx-accent, -12%); }
+.focusflow-dialog .button-bar .button:focused { -fx-border-color: derive(-fx-accent, 40%); }
+.focusflow-dialog .button-bar .button:disabled { -fx-opacity: .55; }
+.focusflow-dialog:header .header-panel { -fx-background-color: #1b1e29; }
+
+
+.theme-swatch {
+    -fx-background-insets: 0;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-color: rgba(255,255,255,0.18);
+    -fx-border-width: 2;
+    -fx-cursor: hand;
+}
+.theme-swatch.selected {
+    -fx-border-color: white;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.14), 10, 0.2, 0, 0);
+}
+.theme-swatch-check { -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; }
+.focusflow-dialog {
+    -fx-background-color: #131826;
+    -fx-background-radius: 18;
+    -fx-border-color: #303545;
+    -fx-border-radius: 18;
+    -fx-padding: 0;
+}
+.focusflow-dialog > *.button-bar > *.container { -fx-padding: 0 18 18 18; }
+.focusflow-dialog .content.label { -fx-text-fill: #e8eaf2; }
+.dialog-card {
+    -fx-background-color: #1b1f2d;
+    -fx-background-radius: 18;
+    -fx-border-color: #303545;
+    -fx-border-radius: 18;
+}
+.dialog-icon-box { -fx-alignment: center; }
+.dialog-card .section-title { -fx-font-size: 16px; }
+
+/* One continuous surface for custom dialogs. */
+.dialog-pane.modern-dialog { -fx-background-color: #1b1e29; -fx-background-radius: 16; -fx-border-radius: 16; -fx-border-color: #353a49; -fx-padding: 18; }
+.modern-dialog:header .header-panel { -fx-background-color: transparent; -fx-padding: 0 0 12 0; }
+.modern-dialog .modern-dialog-header { -fx-padding: 0 0 14 0; -fx-border-color: transparent transparent #353a49 transparent; }
+.modern-dialog .modern-dialog-title { -fx-font-size: 17px; -fx-font-weight: bold; }
+.modern-dialog .modern-dialog-close { -fx-background-color: transparent; -fx-background-radius: 8; -fx-font-size: 21px; -fx-padding: 3 10; -fx-cursor: hand; }
+.modern-dialog .modern-dialog-close:hover { -fx-background-color: #ef444433; -fx-text-fill: #f87171; }
+.modern-dialog > .button-bar { -fx-padding: 12 0 0 0; }
+.modern-dialog > .button-bar > .container { -fx-padding: 0; }
+.modern-dialog > .content { -fx-padding: 10 0 0 0; }
+
+/* Dashboard 052: clear separation of overview and analytics. */
+.dashboard-tab { -fx-min-height: 36; -fx-padding: 8 18; -fx-background-insets: 0; -fx-background-radius: 9; }
+.dashboard-section { -fx-padding: 16; -fx-spacing: 11; }
+.dashboard-row-title { -fx-font-size: 13px; -fx-font-weight: bold; }
+.dashboard-item { -fx-padding: 4 0; }
+.dashboard-link { -fx-background-color: transparent; -fx-background-insets: 0; -fx-text-fill: -fx-accent; -fx-font-weight: bold; -fx-padding: 6 9; }
+.dashboard-link:hover { -fx-background-color: #303545; }
+.dashboard-link:focused { -fx-border-color: -fx-accent; -fx-border-radius: 7; }
+
+/* Dashboard 055: compact metric cards and direct period selection. */
+.panel.dashboard-metric { -fx-padding: 14; -fx-spacing: 9; }
+.dashboard-metric .dashboard-metric-value { -fx-font-size: 25px; }
+.dashboard-periods { -fx-padding: 4; }
+.dashboard-period, .dashboard-date-action {
+    -fx-background-color: transparent; -fx-background-insets: 0;
+    -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-color: #303545;
+    -fx-text-fill: #b6bdce; -fx-padding: 7 12; -fx-cursor: hand;
+}
+.dashboard-period:hover, .dashboard-date-action:hover { -fx-background-color: #303545; }
+.dashboard-period:selected, .dashboard-period:selected:hover { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold; }
+.dashboard-period:focused, .dashboard-date-action:focused { -fx-border-color: derive(-fx-accent,30%); }
+
+/* Dashboard 056: compact goals and upcoming tasks. */
+.dashboard-quick-row { -fx-padding: 2 0; }
+.dashboard-quick-panel .dashboard-row-title { -fx-font-weight: normal; -fx-font-size: 13px; }
+.dashboard-quick-count { -fx-font-size: 12px; }
+.dashboard-quick-progress { -fx-pref-height: 6px; -fx-min-height: 6px; -fx-max-height: 6px; }
+.dashboard-quick-progress.dashboard-goal-complete > .bar { -fx-background-color: #22c55e; }
+.dashboard-goal-success { -fx-text-fill: #4ade80; }
+.dashboard-quick-action { -fx-padding: 6 12; }
+.dashboard-priority-dot { -fx-background-radius: 99; }
+.dashboard-priority-baixa { -fx-background-color: #22c55e; }
+.dashboard-priority-normal { -fx-background-color: #eab308; }
+.dashboard-priority-alta { -fx-background-color: #ef4444; }
+.dashboard-deadline { -fx-background-color: #252938; -fx-background-radius: 7; -fx-padding: 4 8; -fx-font-size: 12px; }
+.dashboard-deadline-today { -fx-background-color: #2c2944; -fx-text-fill: #c4b5fd; }
+.dashboard-deadline-next { -fx-background-color: #203343; -fx-text-fill: #7dd3fc; }
+.dashboard-deadline-late { -fx-background-color: #39252e; -fx-text-fill: #fca5a5; }
+
+/* Dashboard 057 — compact responsive consistency calendar */
+.consistency-card { -fx-padding: 16; -fx-spacing: 9; }
+.consistency-scroll, .consistency-scroll > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.consistency-scroll > .corner { -fx-background-color: transparent; }
+.consistency-day { -fx-cursor: hand; }
+.consistency-day:hover { -fx-effect: dropshadow(gaussian, -fx-accent, 5, 0.3, 0, 0); }
+.consistency-month { -fx-font-size: 11px; }
+.consistency-detail { -fx-font-size: 12px; }
+
+/* Dashboard 058: compact statistics and inline comparisons. */
+.statistics-trend { -fx-font-size: 12px; -fx-font-weight: bold; }
+.statistics-caption { -fx-font-size: 11px; }
+.statistics-up { -fx-text-fill: #4ade80; }
+.statistics-down { -fx-text-fill: #fca5a5; }
+.statistics-card .section-title { -fx-font-size: 15px; }
+.statistics-goal-rate { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: -fx-accent; }
+.statistics-chart { -fx-padding: 2 0 0 0; }
+.statistics-chart .chart-bar { -fx-bar-fill: -fx-accent; -fx-background-radius: 4 4 0 0; }
+.statistics-chart .chart-bar:hover { -fx-bar-fill: derive(-fx-accent, 20%); }
+
+/* Dashboard 059: final spacing and compact empty states. */
+.dashboard-empty { -fx-padding: 6 0; -fx-min-height: 28; }
+.dashboard-tab { -fx-padding: 7 16; -fx-min-height: 32; }
+.dashboard-metric .dashboard-metric-value { -fx-font-size: 24px; }
+.dashboard-quick-panel .section-title, .consistency-card .section-title { -fx-font-size: 15px; }
+.dashboard-periods { -fx-padding: 0; }
+.consistency-card { -fx-padding: 14; -fx-spacing: 8; }
+.dashboard-deadline-today { -fx-background-color: derive(-fx-accent,-65%); -fx-text-fill: derive(-fx-accent,75%); }
+
+.slime-pet-wrap { -fx-padding: 0 6 6 0; }
+.slime-pet-emote { -fx-font-size: 18px; -fx-font-weight: 900; -fx-text-fill: #f8d84f; }
+
+/* Elemental theme selection */
+.elemental-choice { -fx-background-color: transparent; -fx-background-insets: 0; -fx-border-color: #42495a; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 13 15; -fx-text-fill: -fx-text-base-color; -fx-cursor: hand; -fx-alignment: center-left; }
+.elemental-choice:hover { -fx-border-color: -fx-accent; }
+.elemental-choice:selected { -fx-background-color: derive(-fx-accent,-65%); -fx-border-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold; }
+.elemental-choice:focused { -fx-border-color: derive(-fx-accent,30%); }

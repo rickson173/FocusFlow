@@ -1,0 +1,8 @@
+.root { -fx-accent: #7543dc; -fx-focus-color: #7543dc; }
+.primary { -fx-background-color: #7543dc; -fx-text-fill: white; }
+.primary:hover { -fx-background-color: #8654ed; }
+.nav:hover,.nav.selected { -fx-background-color: #7543dc; -fx-text-fill: white; }
+.progress-bar > .bar { -fx-background-color: #8654ed; }
+.default-color0.chart-bar { -fx-bar-fill: #8654ed; }
+.chart-bar:hover { -fx-bar-fill: #7543dc; }
+.brand,.metric-value { -fx-text-fill: #8654ed; }

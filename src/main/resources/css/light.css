@@ -1,0 +1,127 @@
+.root { -fx-base: #f2f4f9; -fx-background: #f4f6fa; -fx-text-fill: #202538; -fx-control-inner-background: white; }
+.root-pane,.workspace,.workspace > .viewport { -fx-background-color: #f4f6fa; }
+.sidebar { -fx-background-color: #e9edf5; -fx-border-color: transparent #d6dce8 transparent transparent; }
+.label,.check-box { -fx-text-fill: #202538; }
+.muted,.eyebrow { -fx-text-fill: #566279; }
+.online { -fx-text-fill: #18794e; }
+.panel,.dialog-pane { -fx-background-color: white; -fx-border-color: #d6dce8; }
+.button,.nav { -fx-text-fill: #26334a; }
+.secondary { -fx-background-color: #e1e6ef; }
+.secondary:hover { -fx-background-color: #d1d9e7; }
+.text-field,.text-area,.spinner,.combo-box,.date-picker,.text-area .content { -fx-background-color: #e9edf5; -fx-text-fill: #202538; -fx-prompt-text-fill: #566279; }
+.task-overdue { -fx-text-fill: #b91c1c; }
+.separator .line,.chart-vertical-grid-lines,.chart-horizontal-grid-lines { -fx-border-color: #d6dce8; -fx-stroke: #d6dce8; }
+.axis { -fx-tick-label-fill: #566279; }
+.progress-bar > .track { -fx-background-color: #dce2ed; }
+
+.activity-row { -fx-border-color: transparent transparent #d6dce8 transparent; }
+
+.nav-icon-line { -fx-stroke: #566279; }
+.nav:hover .nav-icon-line, .nav.selected .nav-icon-line { -fx-stroke: white; }
+
+.focus-ring-track { -fx-stroke: #dce2ed; }
+.focus-dial:paused .focus-phase { -fx-text-fill: #566279; }
+.planning-tag { -fx-background-color: #e9edf5; }
+.category-tile { -fx-background-color: #f2f4f9; -fx-border-color: #d6dce8; }
+.category-tile:hover, .category-tile:focused { -fx-background-color: derive(-fx-accent,85%); -fx-border-color: -fx-accent; }
+.category-symbol { -fx-text-fill: -fx-accent; }
+
+.category-tile { -fx-background-color: #ffffff; -fx-border-color: #d6dce8; }
+.category-tile:hover { -fx-background-color: #f1f4fa; -fx-border-color: #a6afc2; }
+.category-tile:focused { -fx-border-color: -fx-accent; }
+.category-tile:pressed { -fx-background-color: #e9edf5; }
+.category-arrow { -fx-stroke: #64748b; }
+
+/* Calendar popup and editor polish */
+.date-picker-popup { -fx-background-color: #ffffff; -fx-background-insets: 0; -fx-border-color: #d6dce8; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 10; }
+.date-picker-popup .month-year-pane { -fx-background-color: #ffffff; -fx-padding: 8; }
+.date-picker-popup .month-year-pane .label { -fx-text-fill: #202538; -fx-font-weight: bold; }
+.date-picker-popup .spinner .button { -fx-background-color: #f4f6fa; -fx-background-insets: 0; -fx-padding: 6; }
+.date-picker-popup .spinner .button .left-arrow, .date-picker-popup .spinner .button .right-arrow { -fx-background-color: #202538; }
+.date-picker-popup .calendar-grid { -fx-background-color: #ffffff; -fx-padding: 4; -fx-hgap: 3; -fx-vgap: 3; }
+.date-picker-popup .day-name-cell { -fx-background-color: transparent; -fx-text-fill: #68758b; -fx-font-weight: bold; }
+.date-picker-popup .day-cell { -fx-background-color: #f4f6fa; -fx-background-insets: 0; -fx-background-radius: 6; -fx-border-color: transparent; -fx-text-fill: #202538; -fx-pref-width: 34px; -fx-pref-height: 32px; }
+.date-picker-popup .day-cell.previous-month, .date-picker-popup .day-cell.next-month { -fx-text-fill: #68758b; -fx-opacity: .65; }
+.date-picker-popup .day-cell.today { -fx-border-color: -fx-accent; -fx-border-radius: 6; }
+.date-picker-popup .day-cell:hover, .date-picker-popup .day-cell.selected { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.editor-dialog .text-field, .editor-dialog .combo-box, .editor-dialog .date-picker { -fx-background-radius: 8; -fx-border-radius: 8; -fx-min-height: 38px; }
+.editor-dialog .date-picker .arrow-button { -fx-background-color: #f4f6fa; -fx-background-radius: 0 8 8 0; }
+.editor-dialog .date-picker .arrow-button .arrow { -fx-background-color: #202538; }
+.editor-dialog .text-area, .editor-dialog .text-area .content { -fx-background-radius: 8; }
+
+/* Task priority: colored left edge, independent of category and theme accent. */
+.panel.planning-card.task-priority-baixa { -fx-border-color: #d6dce8 #d6dce8 #d6dce8 #15803d; -fx-border-width: 1 1 1 4; }
+.panel.planning-card.task-priority-normal { -fx-border-color: #d6dce8 #d6dce8 #d6dce8 #ca8a04; -fx-border-width: 1 1 1 4; }
+.panel.planning-card.task-priority-alta { -fx-border-color: #d6dce8 #d6dce8 #d6dce8 #dc2626; -fx-border-width: 1 1 1 4; }
+
+.calendar-day { -fx-background-color: #eef1f7; -fx-border-color: #d0d5e0; }
+.calendar-day .label { -fx-text-fill: #283044; }
+.calendar-day:hover, .calendar-day-selected { -fx-background-color: #ded6fa; -fx-border-color: -fx-accent; }
+.calendar-day-today { -fx-border-color: -fx-accent; }
+.calendar-day-badge { -fx-background-color: #ded6fa; }
+
+.focus-field { -fx-background-color: #f2f4f8; -fx-border-color: #dce2ed; }
+
+.settings-card .settings-outline { -fx-border-color: #b8c2d3; }
+.settings-card .settings-outline:hover { -fx-background-color: #eef1f7; -fx-border-color: -fx-accent; }
+.settings-card .settings-danger { -fx-text-fill: #b91c1c; -fx-border-color: #dc2626; }
+.settings-card .settings-danger:hover { -fx-background-color: #fee2e2; -fx-border-color: #b91c1c; }
+
+
+.focus-icon-box {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #dce2ed;
+}
+.focus-floating {
+    -fx-background-color: #f6f8fc;
+    -fx-border-color: #dce2ed;
+}
+
+.focusflow-dialog .button-bar .button { -fx-background-color: #e1e6ef; -fx-text-fill: #26334a; }
+.focusflow-dialog .button-bar .button:hover { -fx-background-color: #d1d9e7; }
+.focusflow-dialog .button-bar .button:pressed { -fx-background-color: #c4cedd; }
+.focusflow-dialog .button-bar .button.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.focusflow-dialog .button-bar .button.primary:hover { -fx-background-color: derive(-fx-accent, 12%); }
+.focusflow-dialog .button-bar .button.primary:pressed { -fx-background-color: derive(-fx-accent, -12%); }
+.focusflow-dialog:header .header-panel { -fx-background-color: white; }
+
+
+.theme-swatch { -fx-border-color: rgba(38,51,74,0.18); }
+.theme-swatch.selected { -fx-border-color: #26334a; -fx-effect: dropshadow(gaussian, rgba(38,51,74,0.10), 10, 0.2, 0, 0); }
+.theme-swatch-check { -fx-text-fill: white; }
+.focusflow-dialog {
+    -fx-background-color: #f7f9fc;
+    -fx-border-color: #dce2ed;
+}
+.dialog-card {
+    -fx-background-color: white;
+    -fx-border-color: #dce2ed;
+}
+
+.dialog-pane.modern-dialog { -fx-background-color: white; -fx-border-color: #dce2ed; }
+.modern-dialog:header .header-panel { -fx-background-color: transparent; }
+.modern-dialog .modern-dialog-header { -fx-border-color: transparent transparent #dce2ed transparent; }
+.modern-dialog .modern-dialog-close:hover { -fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; }
+
+.dashboard-link:hover { -fx-background-color: #e1e6ef; }
+
+.dashboard-period, .dashboard-date-action { -fx-border-color: #d6dce8; -fx-text-fill: #354158; }
+.dashboard-period:hover, .dashboard-date-action:hover { -fx-background-color: #e1e6ef; }
+.dashboard-period:selected, .dashboard-period:selected:hover { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; -fx-text-fill: white; }
+
+.dashboard-goal-success { -fx-text-fill: #15803d; }
+.dashboard-deadline { -fx-background-color: #eef1f7; -fx-text-fill: #566279; }
+.dashboard-deadline-today { -fx-background-color: #ede9fe; -fx-text-fill: #6d28d9; }
+.dashboard-deadline-next { -fx-background-color: #e0f2fe; -fx-text-fill: #0369a1; }
+.dashboard-deadline-late { -fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; }
+
+.statistics-up { -fx-text-fill: #047857; }
+.statistics-down { -fx-text-fill: #b91c1c; }
+.statistics-chart .axis { -fx-tick-label-fill: #566279; }
+
+/* Dashboard 059: keep today's deadline tied to the selected accent. */
+.dashboard-deadline-today { -fx-background-color: derive(-fx-accent,80%); -fx-text-fill: derive(-fx-accent,-35%); }
+
+.slime-pet-emote { -fx-text-fill: #f59e0b; }
+.elemental-choice { -fx-border-color: #b9c6d6; -fx-text-fill: #26334a; }
+.elemental-choice:selected { -fx-background-color: derive(-fx-accent,85%); -fx-text-fill: #26334a; -fx-border-color: -fx-accent; }
