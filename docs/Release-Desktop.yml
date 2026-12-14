@@ -1,0 +1,121 @@
+name: FocusFlow Desktop - Release Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versao para teste (gera artefato, sem publicar)'
+        required: true
+        default: '1.0.1'
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Validate and apply release version (CI only)
+        id: version
+        shell: pwsh
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_EVENT_NAME -eq 'push') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v(\d+\.\d+\.\d+)$') { throw 'Invalid release tag' }
+            $version = $Matches[1]
+          } else { $version = $env:MANUAL_VERSION }
+          if ($version -cnotmatch '^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$' -or [version]$version -le [version]'0.0.0') { throw 'Use a stable X.Y.Z version, each component 0-999' }
+          if ([version]$version -lt [version]'1.0.1') { throw 'Release must be at least 1.0.1' }
+          $path = (Resolve-Path 'pom.xml').Path
+          [xml]$pom = Get-Content -LiteralPath $path -Raw
+          $node = $pom.SelectSingleNode('/*[local-name()="project"]/*[local-name()="version"]')
+          if ($null -eq $node) { throw 'Project version not found' }
+          $node.InnerText = $version
+          $pom.Save($path)
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Public build: $version"
+      - name: Build, run Maven tests and package Windows app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Get-Command mvn.cmd -ErrorAction SilentlyContinue)) { throw 'Maven not available in runner' }
+          & .\docs\Gerar-FocusFlow.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+      - name: Run update-manager regression assertions
+        shell: pwsh
+        run: |
+          java -ea -cp 'target/classes;target/test-classes' io.github.dcckaue.focusflow.ReleaseSupportSelfTest
+          if ($LASTEXITCODE -ne 0) { throw 'Update regression test failed' }
+      - name: Verify package and calculate SHA256
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "FocusFlow-$env:VERSION-Windows.zip"
+          $file = Join-Path 'target/dist' $name
+          if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Expected ZIP not generated' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $file).Path)
+          try {
+            $names = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\','/') })
+            $jar = "FocusFlow/app/focusflow-$($env:VERSION).jar"
+            foreach ($required in @('FocusFlow/FocusFlow.exe', $jar, 'FocusFlow/runtime/release')) {
+              if ($names -notcontains $required) { throw "Missing $required in Windows package" }
+            }
+          } finally { $archive.Dispose() }
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -LiteralPath 'target/dist/SHA256SUMS.txt' -Encoding ascii
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: focusflow-windows-${{ steps.version.outputs.version }}
+          path: |
+            target/dist/FocusFlow-${{ steps.version.outputs.version }}-Windows.zip
+            target/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  draft-release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: focusflow-windows-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Create draft release (review before publishing)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test "$TAG" = "v$VERSION"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create "$TAG" "dist/FocusFlow-$VERSION-Windows.zip" dist/SHA256SUMS.txt --verify-tag --draft --title "FocusFlow $VERSION" --notes "Windows x64. Revise as novidades e teste o pacote antes de publicar."
