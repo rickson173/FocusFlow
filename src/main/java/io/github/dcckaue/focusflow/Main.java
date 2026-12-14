@@ -190,7 +190,7 @@ public final class Main extends Application {
             }
         });
         scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/css/app.css")).toExternalForm());
-        stage.setTitle("FocusFlow — "+GitHubUpdates.VERSION); stage.setMinWidth(780); stage.setMinHeight(580);
+        stage.setTitle("FocusFlow — "+GitHubUpdates.displayVersion()+(GitHubUpdates.development()?" | BUILD "+GitHubUpdates.BUILD:"")); stage.setMinWidth(780); stage.setMinHeight(580);
         stage.getIcons().add(new javafx.scene.image.Image(Objects.requireNonNull(getClass().getResourceAsStream("/icons/focusflow.png"))));
         stage.setScene(scene); applyTheme(); stage.show();
         try { restoreActiveFocus(LocalData.activeFocus(),0); }
@@ -214,6 +214,7 @@ public final class Main extends Application {
     private long lastReleaseCheck;
     private String updateText(String pt,String en){return "en".equals(localPrefs.get("ui.language","pt"))?en:pt;}
     private void startReleaseChecks(){
+        if(GitHubUpdates.development())return;
         releaseStartup=new PauseTransition(Duration.seconds(3));
         releaseStartup.setOnFinished(e->checkPublicRelease(false));releaseStartup.play();
         releaseTicker=new Timeline(new KeyFrame(Duration.minutes(1),e->checkPublicRelease(false)));
@@ -223,6 +224,7 @@ public final class Main extends Application {
         });
     }
     private void checkPublicRelease(boolean manual){
+        if(GitHubUpdates.development())return;
         if(exiting||window==null||!window.isShowing())return;
         if(!manual&&(window.isIconified()||locked()||closePromptOpen||!window.isFocused()))return;
         if(releaseBusy||releaseDialogOpen||installingRelease){if(manual)notifyUser("FocusFlow",updateText("Verificação já em andamento.","Update check already running."),false);return;}
@@ -339,7 +341,7 @@ public final class Main extends Application {
         }
         side.getChildren().add(navStack);
         Region spacer = new Region(); petSidebarSpace=spacer; VBox.setVgrow(spacer, Priority.ALWAYS);
-        side.getChildren().addAll(spacer, label("●  Modo local", "online"), label("v"+GitHubUpdates.VERSION+" · Desktop", "muted")); return side;
+        side.getChildren().addAll(spacer, label("●  Modo local", "online"), label("v"+GitHubUpdates.displayVersion()+" · Desktop", "muted")); return side;
     }
 
     private Region sidebarIcon(int index) {
@@ -1748,9 +1750,28 @@ public final class Main extends Application {
         language.getChildren().addAll(languages, label("Reabra o FocusFlow para atualizar todos os controles / Restart FocusFlow to refresh all controls.", "muted"));
         content.getChildren().add(language);
         generalSettings();
-        VBox updates=settingsCard(updateText("Atualizações","Updates"),updateText("Versão instalada: ","Installed version: ")+GitHubUpdates.VERSION,"motion","#38bdf8");
-        Button checkUpdate=new Button(updateText("Verificar atualizações","Check for updates"));checkUpdate.getStyleClass().add("secondary");checkUpdate.setOnAction(e->checkPublicRelease(true));
-        updates.getChildren().addAll(label(updateText("Releases oficiais do GitHub. Verificação automática a cada 30 minutos.","Official GitHub releases. Automatic checks every 30 minutes."),"muted"),checkUpdate);
+        VBox updates=settingsCard(updateText("Atualizações","Updates"),updateText("Versão instalada: ","Installed version: ")+GitHubUpdates.displayVersion(),"motion","#38bdf8");
+        if(GitHubUpdates.development()){
+            Label publicVersion=label(updateText("Versão pública: não consultada","Public version: not checked"),"muted");
+            Button checkPublic=new Button(updateText("Consultar versão pública","Check public version"));checkPublic.getStyleClass().add("secondary");
+            checkPublic.setOnAction(e->{
+                checkPublic.setDisable(true);publicVersion.setText(updateText("Consultando GitHub...","Checking GitHub..."));
+                Thread worker=new Thread(()->{
+                    String version=null;boolean failed=false;
+                    try{version=GitHubUpdates.latestPublicVersion();}catch(Exception ex){failed=true;}
+                    final String found=version;final boolean error=failed;
+                    Platform.runLater(()->{
+                        if(exiting)return;
+                        publicVersion.setText(error?updateText("Não foi possível consultar o GitHub.","Could not check GitHub."):found==null?updateText("Nenhuma release pública encontrada.","No public release found."):updateText("Última versão pública: ","Latest public version: ")+found);
+                        checkPublic.setDisable(false);
+                    });
+                },"focusflow-dev-public-version");worker.setDaemon(true);worker.start();
+            });
+            updates.getChildren().addAll(label(updateText("Modo DEV · BUILD ","DEV mode · BUILD ")+GitHubUpdates.BUILD,"muted"),label(updateText("Atualizações locais pelo BAT. Instalação de releases públicas desativada neste ambiente.","Local updates via BAT. Public release installation disabled in this environment."),"muted"),publicVersion,checkPublic);
+        }else{
+            Button checkUpdate=new Button(updateText("Verificar atualizações","Check for updates"));checkUpdate.getStyleClass().add("secondary");checkUpdate.setOnAction(e->checkPublicRelease(true));
+            updates.getChildren().addAll(label(updateText("Releases oficiais do GitHub. Verificação automática a cada 30 minutos.","Official GitHub releases. Automatic checks every 30 minutes."),"muted"),checkUpdate);
+        }
         content.getChildren().add(updates);
         motionSettingsPage();
         VBox p=settingsCard(tr("Notificações e segundo plano"),"Lembretes, sons e execução na bandeja.","bell","#d97706");

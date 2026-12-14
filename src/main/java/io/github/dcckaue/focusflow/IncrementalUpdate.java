@@ -22,9 +22,14 @@ final class IncrementalUpdate {
     }
     static Path installation() {
         try {
-            if(!System.getProperty("os.name","").startsWith("Windows"))return null;
-            Path jar=Path.of(IncrementalUpdate.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath();
-            if(!jar.getFileName().toString().equals("focusflow-"+GitHubUpdates.VERSION+".jar"))return null;
+            return installation(Path.of(IncrementalUpdate.class.getProtectionDomain().getCodeSource().getLocation().toURI()),System.getProperty("os.name",""),GitHubUpdates.VERSION);
+        }catch(Exception ex){return null;}
+    }
+    static Path installation(Path codeSource,String osName,String version){
+        try{
+            if(!osName.startsWith("Windows"))return null;
+            Path jar=codeSource.toRealPath();
+            if(!Files.isRegularFile(jar)||!jar.getFileName().toString().equals("focusflow-"+version+".jar"))return null;
             Path app=jar.getParent(),root=app.getParent();
             if(!app.getFileName().toString().equals("app")||!Files.isRegularFile(root.resolve("FocusFlow.exe"))||!Files.isRegularFile(app.resolve("FocusFlow.cfg"))||!Files.isRegularFile(root.resolve("runtime/release")))return null;
             return root;

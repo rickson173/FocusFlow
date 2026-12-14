@@ -10,6 +10,16 @@ public final class IncrementalUpdateSelfTest {
         Files.writeString(root.resolve("runtime/release"),"JAVA_VERSION=\"21.0.9\"\nMODULES=\"java.base\"\n");
         Path dep=Files.writeString(app.resolve("dep.jar"),"dependency");
         Files.writeString(app.resolve("focusflow-1.0.2.jar"),"old");Files.writeString(app.resolve("FocusFlow.cfg"),"cfg");
+        Path jar=app.resolve("focusflow-1.0.2.jar");
+        assert IncrementalUpdate.installation(jar,"Windows 11","1.0.2")==null;
+        Files.writeString(root.resolve("FocusFlow.exe"),"launcher");
+        assert root.toRealPath().equals(IncrementalUpdate.installation(jar,"Windows 11","1.0.2"));
+        assert IncrementalUpdate.installation(jar,"Windows 11","1.0.3")==null;
+        assert IncrementalUpdate.installation(jar,"Linux","1.0.2")==null;
+        Path classes=Files.createDirectories(root.resolve("target/classes"));
+        assert IncrementalUpdate.installation(classes,"Windows 11","1.0.2")==null;
+        Path mavenJar=Files.writeString(root.resolve("target/focusflow-1.0.2.jar"),"dev jar");
+        assert IncrementalUpdate.installation(mavenJar,"Windows 11","1.0.2")==null;
         Properties m=new Properties();m.setProperty("format","1");m.setProperty("runtime.JAVA_VERSION","\"21.0.9\"");m.setProperty("runtime.MODULES","\"java.base\"");m.setProperty("file.dep.jar",IncrementalUpdate.sha(dep));
         assert IncrementalUpdate.compatible(root,m,"1.0.2");
         Files.writeString(dep,"changed");assert !IncrementalUpdate.compatible(root,m,"1.0.2");

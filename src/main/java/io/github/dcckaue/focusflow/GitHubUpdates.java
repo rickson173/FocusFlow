@@ -12,6 +12,23 @@ import java.util.Properties;
 final class GitHubUpdates {
     static final String REPO="rickson173/FocusFlow";
     static final String VERSION=readVersion();
+    static final String BUILD=readBuild();
+    static boolean development(){return IncrementalUpdate.installation()==null;}
+    static String displayVersion(){return VERSION+(development()?" DEV":"");}
+    private static String readBuild(){
+        try(InputStream in=GitHubUpdates.class.getResourceAsStream("/focusflow-version.properties")){
+            if(in==null)return "?";
+            Properties p=new Properties();p.load(in);String build=p.getProperty("build", "?");return build.matches("[0-9]{1,8}")?build:"?";
+        }catch(Exception e){return "?";}
+    }
+    // Read-only lookup: does not evaluate or offer an install in DEV.
+    static String latestPublicVersion() throws Exception {
+        String json=ReleaseSupport.fetch(REPO,"FocusFlow-Desktop/"+VERSION);
+        if(json==null)return null;
+        JsonObject root=JsonParser.parseString(json).getAsJsonObject();
+        if(root.get("draft").getAsBoolean()||root.get("prerelease").getAsBoolean())return null;
+        return ReleaseSupport.normalized(string(root,"tag_name"));
+    }
     private static String readVersion(){
         try(InputStream in=GitHubUpdates.class.getResourceAsStream("/focusflow-version.properties")){
             if(in==null)throw new IllegalStateException("Missing application version");
@@ -19,6 +36,7 @@ final class GitHubUpdates {
         }catch(Exception e){return "unknown";}
     }
     static ReleaseSupport.Result check() throws Exception {
+        if(development())throw new IllegalStateException("Public updates disabled in development");
         if("unknown".equals(VERSION))throw new IllegalStateException("Application version unavailable");
         String json=ReleaseSupport.fetch(REPO,"FocusFlow-Desktop/"+VERSION);
         if(json==null)return new ReleaseSupport.Result(ReleaseSupport.Status.NO_RELEASE,"","",null);
