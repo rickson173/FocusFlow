@@ -15,6 +15,24 @@ public final class IncrementalUpdateSelfTest {
         Files.writeString(dep,"changed");assert !IncrementalUpdate.compatible(root,m,"1.0.2");
         Files.writeString(dep,"dependency");Files.writeString(app.resolve("extra.jar"),"x");assert !IncrementalUpdate.compatible(root,m,"1.0.2");Files.delete(app.resolve("extra.jar"));
         m.setProperty("runtime.JAVA_VERSION","21.0.10");assert !IncrementalUpdate.compatible(root,m,"1.0.2");
+        m.setProperty("runtime.JAVA_VERSION","\"21.0.9\"");
+        Files.writeString(root.resolve("runtime/release"),"JAVA_VERSION=\"21.0.9\"\nMODULES=\"java.base java.logging\"\n");
+        m.setProperty("runtime.MODULES","\"java.logging java.base\"");
+        assert IncrementalUpdate.compatible(root,m,"1.0.2");
+        Files.writeString(app.resolve(".jpackage.xml"),"version=old");
+        m.setProperty("file..jpackage.xml","different");
+        assert IncrementalUpdate.compatible(root,m,"1.0.2");
+        m.setProperty("runtime.MODULES","\"java.base java.sql\"");
+        assert IncrementalUpdate.incompatibility(root,m,"1.0.2").contains("java.sql");
+        m.setProperty("runtime.MODULES","\"java.logging java.base\"");
+        Files.writeString(dep,"changed");
+        assert IncrementalUpdate.incompatibility(root,m,"1.0.2").contains("dep.jar");
+        Files.writeString(dep,"dependency");
+        m.setProperty("runtime.OS_ARCH","aarch64");
+        assert IncrementalUpdate.incompatibility(root,m,"1.0.2").contains("OS_ARCH");
+        m.remove("runtime.OS_ARCH");
+        assert IncrementalUpdate.launcherCompatible("app.mainjar=focusflow-1.0.2.jar\r\n","app.mainjar=focusflow-1.0.3.jar\n","1.0.2","1.0.3");
+        assert !IncrementalUpdate.launcherCompatible("app.mainjar=focusflow-1.0.2.jar\n","app.mainjar=focusflow-1.0.3.jar\nextra=bad\n","1.0.2","1.0.3");
         Path zip=root.resolve("update.zip"),out=Files.createDirectory(root.resolve("out"));
         try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(zip))){for(String n:List.of("focusflow-1.0.3.jar","FocusFlow.cfg","update.properties")){z.putNextEntry(new ZipEntry(n));z.write(1);z.closeEntry();}}
         IncrementalUpdate.extract(zip,out,"1.0.3");assert Files.exists(out.resolve("FocusFlow.cfg"));

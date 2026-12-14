@@ -29,7 +29,8 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '21.0.13.1+2'
+          architecture: x64
           cache: maven
       - name: Validate and apply release version (CI only)
         id: version
@@ -93,6 +94,40 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & .\docs\Gerar-UpdateIncremental.ps1 -Version $env:VERSION
+      - name: Audit incremental compatibility against current and previous release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $temp = Join-Path $env:RUNNER_TEMP ('ff-audit-'+[guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $temp | Out-Null
+          try {
+            $patch = Join-Path $temp 'patch'
+            $current = Join-Path $temp 'current'
+            Expand-Archive -LiteralPath "target/dist/FocusFlow-$env:VERSION-Update.zip" -DestinationPath $patch
+            Expand-Archive -LiteralPath "target/dist/FocusFlow-$env:VERSION-Windows.zip" -DestinationPath $current
+            $cp = 'target/classes;target/test-classes'
+            java -cp $cp io.github.dcckaue.focusflow.IncrementalPackageAudit (Join-Path $current 'FocusFlow') $patch $env:VERSION $env:VERSION
+            if ($LASTEXITCODE -ne 0) { throw 'Generated package is not self-compatible' }
+            $prevTag = gh release view --repo $env:GH_REPO --json tagName --jq .tagName
+            if ($LASTEXITCODE -ne 0 -or !$prevTag) { Write-Warning 'No previous published release available for audit'; $global:LASTEXITCODE = 0; return }
+            if ($prevTag -notmatch '^v(\d+\.\d+\.\d+)$') { Write-Warning 'Previous release tag not supported'; return }
+            $prev = $Matches[1]
+            if ([version]$prev -ge [version]$env:VERSION) { Write-Warning 'No older published release to compare'; return }
+            $previous = Join-Path $temp 'previous'
+            $name = "FocusFlow-$prev-Windows.zip"
+            gh release download $prevTag --repo $env:GH_REPO --pattern $name --dir $temp
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'Previous Windows package unavailable'; $global:LASTEXITCODE = 0; return }
+            Expand-Archive -LiteralPath (Join-Path $temp $name) -DestinationPath $previous
+            java -cp $cp io.github.dcckaue.focusflow.IncrementalPackageAudit (Join-Path $previous 'FocusFlow') $patch $prev $env:VERSION
+            $audit = $LASTEXITCODE
+            if ($audit -eq 2) { Write-Warning 'Previous release requires a full package. Review before publishing.'; $global:LASTEXITCODE = 0 }
+            elseif ($audit -ne 0) { throw 'Compatibility audit failed unexpectedly' }
+          } finally { Remove-Item -LiteralPath $temp -Recurse -Force }
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v7
         with:

@@ -36,24 +36,52 @@ final class IncrementalUpdate {
         return HexFormat.of().formatHex(d.digest());
     }
     static Properties properties(Path p)throws IOException {Properties props=new Properties();try(InputStream in=Files.newInputStream(p)){props.load(in);}return props;}
-    static boolean compatible(Path root,Properties manifest,String installed)throws Exception {
+    // jpackage writes release-specific metadata; it is not a launcher dependency
+    // in the portable app-image. Keep the installed metadata, never execute it.
+    static boolean packagingMetadata(String name){return name.equals(".jpackage.xml");}
+    static Set<String> modules(String value){
+        if(value==null)return Set.of();
+        String text=value.trim();
+        if(text.startsWith("\"") && text.endsWith("\""))text=text.substring(1,text.length()-1).trim();
+        return text.isEmpty()?Set.of():new HashSet<>(Arrays.asList(text.split("\\s+")));
+    }
+    static String incompatibility(Path root,Properties manifest,String installed)throws Exception {
         Path app=root.resolve("app");
-        if(!"1".equals(manifest.getProperty("format")))return false;
+        if(!"1".equals(manifest.getProperty("format")))return "Unsupported incremental manifest format";
         Properties runtime=properties(root.resolve("runtime/release"));
-        for(String key:List.of("JAVA_VERSION","MODULES")){
-            String actual=runtime.getProperty(key);if(actual==null||!actual.equals(manifest.getProperty("runtime."+key)))return false;
+        String actual=runtime.getProperty("JAVA_VERSION"),expected=manifest.getProperty("runtime.JAVA_VERSION");
+        if(actual==null||!actual.equals(expected))return "Java runtime version: installed="+actual+", required="+expected;
+        Set<String> have=modules(runtime.getProperty("MODULES")),need=modules(manifest.getProperty("runtime.MODULES"));
+        if(have.isEmpty()||!have.equals(need)){
+            Set<String> missing=new TreeSet<>(need);missing.removeAll(have);
+            Set<String> extra=new TreeSet<>(have);extra.removeAll(need);
+            return "Java modules differ: missing="+missing+", extra="+extra;
+        }
+        // New manifests also compare build/vendor/architecture when present.
+        for(String key:List.of("JAVA_RUNTIME_VERSION","IMPLEMENTOR","OS_ARCH")){
+            String wanted=manifest.getProperty("runtime."+key);
+            if(wanted!=null&&!wanted.equals(runtime.getProperty(key)))return "Runtime "+key+": installed="+runtime.getProperty(key)+", required="+wanted;
         }
         Set<String> seen=new HashSet<>();
         try(var files=Files.list(app)){
-            for(Path p:files.toList()){
+            for(Path p:files.sorted().toList()){
                 String n=p.getFileName().toString();
-                if(Files.isSymbolicLink(p)||!Files.isRegularFile(p))return false;
-                if(n.equals("FocusFlow.cfg")||n.equals("focusflow-"+installed+".jar"))continue;
-                String expected=manifest.getProperty("file."+n);if(expected==null||!expected.equals(sha(p)))return false;
+                if(Files.isSymbolicLink(p)||!Files.isRegularFile(p))return "Unexpected installed entry: "+n;
+                if(n.equals("FocusFlow.cfg")||n.equals("focusflow-"+installed+".jar")||packagingMetadata(n))continue;
+                String hash=manifest.getProperty("file."+n);
+                if(hash==null)return "Unexpected installed dependency: "+n;
+                if(!hash.equals(sha(p)))return "Dependency SHA256 differs: "+n;
                 seen.add("file."+n);
             }
         }
-        return manifest.stringPropertyNames().stream().filter(n->n.startsWith("file.")).allMatch(seen::contains);
+        for(String key:new TreeSet<>(manifest.stringPropertyNames())){
+            if(key.startsWith("file.")&&!packagingMetadata(key.substring(5))&&!seen.contains(key))return "Missing installed dependency: "+key.substring(5);
+        }
+        return null;
+    }
+    static boolean compatible(Path root,Properties manifest,String installed)throws Exception {return incompatibility(root,manifest,installed)==null;}
+    static boolean launcherCompatible(String oldCfg,String newCfg,String old,String next){
+        return oldCfg.replace("\r\n","\n").replace("focusflow-"+old+".jar","focusflow-"+next+".jar").replace("-Djpackage.app-version="+old+"\n","-Djpackage.app-version="+next+"\n").equals(newCfg.replace("\r\n","\n"));
     }
     static Prepared prepare(ReleaseSupport.Result result,DoubleConsumer progress)throws Exception {
         Path root=installation();if(root==null)throw new IOException("Not a packaged Windows installation");
@@ -71,11 +99,13 @@ final class IncrementalUpdate {
         if(!expected.equals(sha(zip)))throw new IOException("Download checksum mismatch");
         extract(zip,work,next);
         Properties manifest=properties(work.resolve("update.properties"));
-        if(!next.equals(manifest.getProperty("version"))||!compatible(root,manifest,old))throw new IOException("Runtime or dependencies changed; full package required");
+        if(!next.equals(manifest.getProperty("version")))throw new IOException("Incremental manifest version mismatch");
+        String reason=incompatibility(root,manifest,old);
+        if(reason!=null)throw new IOException(reason+"; full package required");
         // The launcher configuration must only change the versioned application JAR.
         String oldCfg=Files.readString(root.resolve("app/FocusFlow.cfg")).replace("\r\n","\n");
         String newCfg=Files.readString(work.resolve("FocusFlow.cfg")).replace("\r\n","\n");
-        if(!oldCfg.replace("focusflow-"+old+".jar","focusflow-"+next+".jar").replace("-Djpackage.app-version="+old+"\n","-Djpackage.app-version="+next+"\n").equals(newCfg))throw new IOException("Launcher configuration changed; full package required");
+        if(!launcherCompatible(oldCfg,newCfg,old,next))throw new IOException("Launcher configuration changed; full package required");
         try(java.util.jar.JarFile jar=new java.util.jar.JarFile(work.resolve("focusflow-"+next+".jar").toFile())){
             var entry=jar.getJarEntry("focusflow-version.properties");if(entry==null)throw new IOException("Missing version in JAR");
             Properties p=new Properties();try(InputStream in=jar.getInputStream(entry)){p.load(in);}if(!next.equals(p.getProperty("version")))throw new IOException("JAR version mismatch");

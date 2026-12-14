@@ -12,13 +12,14 @@ try {
  Copy-Item -LiteralPath (Join-Path $app $jar),(Join-Path $app 'FocusFlow.cfg') -Destination $payload
  $lines=@('format=1',"version=$Version")
  $runtime=Get-Content -LiteralPath (Join-Path $root 'runtime/release')
- foreach ($key in @('JAVA_VERSION','MODULES')) {
+ foreach ($key in @('JAVA_VERSION','MODULES','JAVA_RUNTIME_VERSION','IMPLEMENTOR','OS_ARCH')) {
   $entry=@($runtime | Where-Object { $_.StartsWith("$key=") })
-  if ($entry.Count -ne 1) { throw "Runtime property missing: $key" }
+  if ($entry.Count -eq 0 -and $key -notin @('JAVA_VERSION','MODULES')) { continue }
+  if ($entry.Count -ne 1) { throw "Runtime property missing or duplicated: $key" }
   $lines+="runtime.$($entry[0])"
  }
  foreach ($file in Get-ChildItem -LiteralPath $app -Force) {
-  if ($file.Name -eq $jar -or $file.Name -eq 'FocusFlow.cfg') { continue }
+  if ($file.Name -eq $jar -or $file.Name -eq 'FocusFlow.cfg' -or $file.Name -eq '.jpackage.xml') { continue }
   if ($file.PSIsContainer -or $file.Name -notmatch '^[A-Za-z0-9_.-]+$') { throw "Unsupported app entry: $($file.Name)" }
   $lines+="file.$($file.Name)=$((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
  }
