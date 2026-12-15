@@ -1,0 +1,225 @@
+/* Scoped to task creation/editing; theme colors inherited from the dialog. */
+.task-editor-dialog .task-editor-scroll,
+.task-editor-dialog .task-editor-scroll > .viewport,
+.task-editor-dialog .task-editor-fields { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.task-editor-dialog .task-editor-fields { -fx-padding: 3 2 3 2; }
+.task-editor-dialog .task-editor-section { -fx-padding: 0 0 12 0; -fx-border-color: transparent transparent derive(-fx-accent, -35%) transparent; -fx-border-width: 0 0 0.5 0; }
+.task-editor-dialog .task-editor-section-title { -fx-font-size: 14px; -fx-font-weight: bold; }
+.task-editor-dialog .task-editor-label { -fx-font-size: 12px; -fx-font-weight: normal; -fx-opacity: 0.86; }
+.task-editor-dialog .text-field, .task-editor-dialog .combo-box, .task-editor-dialog .button, .task-editor-dialog .toggle-button { -fx-font-size: 12px; -fx-min-height: 36px; -fx-background-radius: 8; -fx-border-radius: 8; }
+.task-editor-dialog .text-area { -fx-font-size: 12px; -fx-background-radius: 8; -fx-border-radius: 8; }
+.task-editor-dialog .task-editor-model { -fx-padding: 6 10; -fx-min-height: 32px; -fx-font-weight: normal; }
+.task-editor-dialog .modern-dialog-close { -fx-font-size: 21px; -fx-min-height: 32px; }
+/* The TextArea skin includes an internal ScrollPane and content region. */
+.task-editor-dialog .text-area {
+    -fx-background-color: -ff-field; -fx-background-insets: 0;
+    -fx-border-color: -ff-border; -fx-border-width: 1; -fx-border-radius: 8;
+    -fx-background-radius: 8; -fx-padding: 1;
+}
+.task-editor-dialog .text-area:focused { -fx-border-color: -fx-accent; -fx-background-insets: 0; }
+.task-editor-dialog .text-area > .scroll-pane,
+.task-editor-dialog .text-area > .scroll-pane > .viewport,
+.task-editor-dialog .text-area .content {
+    -fx-background-color: transparent; -fx-background-insets: 0;
+    -fx-background-radius: 7; -fx-border-color: transparent;
+}
+.task-editor-dialog .task-editor-clear-date {
+    -fx-min-width: 36; -fx-pref-width: 36; -fx-max-width: 36;
+    -fx-background-color: -ff-field; -fx-border-color: -ff-border; -fx-padding: 5;
+}
+.task-editor-dialog .task-editor-clear-icon { -fx-stroke: ladder(-fx-base, #b69af8 0%, #a78bfa 55%, #7543d5 100%); -fx-stroke-width: 2.2; }
+.task-editor-dialog .task-editor-clear-date:hover { -fx-background-color: -ff-hover; -fx-border-color: #a78bfa; }
+.task-editor-dialog .task-editor-mode { -fx-background-color: -ff-field; -fx-text-fill: -ff-ink; -fx-border-color: -ff-border; -fx-padding: 8 10; }
+.task-editor-dialog .task-editor-mode:selected { -fx-background-color: -ff-selected; -fx-border-color: -fx-accent; -fx-font-weight: bold; }
+.task-editor-dialog .task-editor-mode:hover { -fx-border-color: -fx-accent; }
+.task-editor-dialog .task-editor-priority { -fx-background-color: -ff-field; -fx-text-fill: -priority-ink; -fx-border-color: transparent; -fx-padding: 6 7; }
+.task-editor-dialog .task-editor-baixa { -priority-color: #22c55e; -priority-ink: ladder(-fx-base, #86efac 0%, #86efac 55%, #166534 100%); }
+.task-editor-dialog .task-editor-normal { -priority-color: #eab308; -priority-ink: ladder(-fx-base, #fde047 0%, #fde047 55%, #854d0e 100%); }
+.task-editor-dialog .task-editor-alta { -priority-color: #ef4444; -priority-ink: ladder(-fx-base, #fca5a5 0%, #fca5a5 55%, #991b1b 100%); }
+.task-editor-dialog .task-editor-priority:hover { -fx-background-color: -ff-hover; -fx-border-color: -priority-color; }
+.task-editor-dialog .task-editor-priority:selected { -fx-background-color: ladder(-fx-base, derive(-priority-color,-65%) 0%, derive(-priority-color,-60%) 55%, derive(-priority-color,80%) 100%); -fx-border-color: -priority-color; -fx-text-fill: -priority-ink; -fx-font-weight: bold; }
+.task-editor-dialog .task-editor-priority:focused { -fx-border-color: -priority-color; }
+
+/* 137: reference layout, scoped exclusively to the task dialog. */
+.dialog-pane.modern-dialog.task-editor-dialog {
+    -te-surface: -fx-base;
+    -te-border: ladder(-fx-base,#383c4a 0%,#383c4a 55%,derive(-fx-base,-18%) 100%);
+    -te-control: ladder(-fx-base,#272b37 0%,#272b37 55%,derive(-fx-base,-5%) 100%);
+    -fx-background-color: -te-surface; -fx-border-color: -te-border;
+    -fx-background-radius: 14; -fx-border-radius: 14; -fx-padding: 12;
+}
+.task-editor-dialog .modern-dialog-header { -fx-border-color: transparent; -fx-padding: 0; -fx-spacing: 7; }
+.task-editor-dialog .modern-dialog-header > .stack-pane { -fx-min-width: 28; -fx-min-height: 28; -fx-pref-width: 28; -fx-pref-height: 28; -fx-max-width: 28; -fx-max-height: 28; }
+.task-editor-dialog .modern-dialog-title { -fx-font-size: 14px; }
+.task-editor-dialog .modern-dialog-close { -fx-font-size: 15px; -fx-min-height: 24; -fx-padding: 3 5; }
+.task-editor-dialog:header .header-panel { -fx-padding: 0 0 8 0; }
+.task-editor-dialog > .content { -fx-padding: 0; }
+.task-editor-dialog .task-editor-fields { -fx-padding: 0; }
+.task-editor-dialog .task-editor-section, .task-editor-dialog .task-editor-modes { -fx-border-color: transparent transparent -te-border transparent; -fx-border-width: 0 0 1 0; -fx-padding: 0 0 13 0; }
+.task-editor-dialog .task-editor-section-title { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -ff-ink; }
+.task-editor-dialog .task-editor-label { -fx-font-size: 11px; -fx-text-fill: -ff-ink; -fx-opacity: 1; }
+.task-editor-dialog .text-field, .task-editor-dialog .combo-box, .task-editor-dialog .modern-date-field {
+    -fx-background-color: -te-surface; -fx-border-color: -te-border; -fx-border-width: 1;
+    -fx-background-insets: 0; -fx-background-radius: 99; -fx-border-radius: 99;
+    -fx-min-height: 30; -fx-pref-height: 30; -fx-font-size: 11px; -fx-text-fill: -ff-ink;
+}
+.task-editor-dialog .text-field { -fx-padding: 4 12; -fx-prompt-text-fill: -ff-muted; }
+.task-editor-dialog .combo-box > .list-cell { -fx-padding: 4 12; -fx-font-size: 11px; }
+.task-editor-dialog .text-field:focused, .task-editor-dialog .combo-box:focused, .task-editor-dialog .modern-date-field:focus-within { -fx-border-color: -fx-accent; }
+.task-editor-dialog .text-area { -fx-background-color: -te-surface; -fx-border-color: -te-border; -fx-background-radius: 5; -fx-border-radius: 5; -fx-font-size: 11px; -fx-padding: 0; -fx-prompt-text-fill: -ff-muted; }
+.task-editor-dialog .text-area > .scroll-pane, .task-editor-dialog .text-area > .scroll-pane > .viewport, .task-editor-dialog .text-area .content { -fx-background-color: transparent; -fx-background-insets: 0; -fx-border-color: transparent; }
+.task-editor-dialog .text-area:focused { -fx-border-color: -fx-accent; }
+.task-editor-dialog .modern-date-field > .text-field { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 3 2; -fx-min-height: 26; -fx-pref-height: 26; }
+.task-editor-dialog .modern-date-field > .button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-min-height: 26; -fx-pref-height: 26; -fx-padding: 3 7; -fx-text-fill: -ff-muted; }
+.task-editor-dialog .modern-date-field .modern-calendar-icon { -fx-stroke: -ff-muted; -fx-scale-x: .68; -fx-scale-y: .68; }
+.task-editor-dialog .task-editor-clear-date { -fx-min-width: 28; -fx-pref-width: 28; -fx-max-width: 28; -fx-min-height: 28; -fx-pref-height: 28; -fx-background-color: -te-control; -fx-border-color: transparent; -fx-background-radius: 5; -fx-padding: 3; }
+.task-editor-dialog .task-editor-mode { -fx-min-height: 40; -fx-pref-height: 40; -fx-font-size: 11px; -fx-background-color: -te-control; -fx-background-radius: 6; -fx-border-radius: 6; -fx-border-color: -te-border; }
+.task-editor-dialog .task-editor-mode:selected { -fx-background-color: -ff-selected; -fx-border-color: -fx-accent; }
+.task-editor-dialog .task-editor-priority { -fx-min-height: 30; -fx-pref-height: 30; -fx-font-size: 11px; -fx-background-radius: 6; -fx-border-radius: 6; -fx-background-color: -te-control; -fx-padding: 4 5; }
+.task-editor-dialog .task-editor-priority:selected { -fx-background-color: ladder(-fx-base,derive(-priority-color,-80%) 0%,derive(-priority-color,-80%) 55%,derive(-priority-color,80%) 100%); }
+.task-editor-dialog > .button-bar { -fx-padding: 14 0 0 0; }
+.task-editor-dialog > .button-bar > .container { -fx-alignment: center-right; -fx-padding: 0; }
+.task-editor-dialog .button-bar .button { -fx-min-height: 33; -fx-pref-height: 33; -fx-font-size: 11px; -fx-padding: 6 10; -fx-background-radius: 6; -fx-border-radius: 6; }
+.task-editor-dialog .button-bar .button.primary { -fx-font-weight: normal; }
+
+/* 138: same modal, fixed mode bar and inline template browser. */
+.task-editor-dialog .modern-dialog-header { -fx-padding: 0 0 10 0; -fx-spacing: 8; }
+.task-editor-dialog .modern-dialog-close { -fx-font-size: 19px; -fx-min-width: 28; -fx-pref-width: 28; -fx-min-height: 28; -fx-pref-height: 28; -fx-padding: 0; -fx-translate-x: 5; -fx-translate-y: -5; }
+.task-editor-dialog .task-editor-modes { -fx-padding: 3 0 13 0; }
+.task-editor-dialog .task-editor-mode { -fx-graphic-text-gap: 7; -fx-min-height: 42; -fx-pref-height: 42; }
+.task-editor-dialog .task-editor-template-tile, .task-editor-dialog .task-editor-template-card { -fx-background-color: -te-control; -fx-border-color: -te-border; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8; }
+.task-editor-dialog .task-editor-template-tile { -fx-min-height: 60; -fx-pref-height: 60; }
+.task-editor-dialog .task-editor-template-tile:hover { -fx-border-color: -fx-accent; }
+.task-editor-dialog .task-editor-template-back { -fx-min-height: 30; -fx-pref-height: 30; -fx-padding: 4 8; -fx-text-fill: -fx-accent; }
+.task-editor-dialog .task-editor-template-rows { -fx-padding: 0 4 2 0; }
+.task-editor-dialog .task-editor-browser { -fx-background-color: transparent; }
+
+/* 139: readable typography and stable inline browser layout. */
+.task-editor-dialog .modern-dialog-title { -fx-font-size: 17px; }
+.task-editor-dialog .task-editor-section-title { -fx-font-size: 14px; }
+.task-editor-dialog .task-editor-label,
+.task-editor-dialog .text-field,
+.task-editor-dialog .combo-box,
+.task-editor-dialog .combo-box > .list-cell,
+.task-editor-dialog .text-area,
+.task-editor-dialog .task-editor-mode,
+.task-editor-dialog .task-editor-priority,
+.task-editor-dialog .button-bar .button,
+.task-editor-dialog .task-editor-template-back,
+.task-editor-dialog .task-editor-browser .muted { -fx-font-size: 13px; }
+.task-editor-dialog .task-editor-template-tile { -fx-min-height: 64; -fx-pref-height: 64; -fx-background-insets: 0; -fx-effect: null; -fx-scale-x: 1; -fx-scale-y: 1; }
+.task-editor-dialog .task-editor-template-tile:hover { -fx-border-color: derive(-fx-accent,-20%); -fx-effect: null; -fx-scale-x: 1; -fx-scale-y: 1; }
+.task-editor-dialog .task-editor-template-rows { -fx-padding: 2 5 3 2; }
+.task-editor-dialog .task-editor-template-back:disabled { -fx-opacity: .38; }
+.task-editor-dialog .button-bar .button:disabled { -fx-opacity: .42; }
+
+/* 140: pill-shaped navigation and footer controls, matching the approved reference. */
+.task-editor-dialog .task-editor-template-back,
+.task-editor-dialog.editor-dialog .button-bar .button {
+    -fx-background-insets: 0;
+    -fx-background-radius: 99;
+    -fx-border-radius: 99;
+    -fx-border-width: 1;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
+.task-editor-dialog .task-editor-template-back {
+    -fx-min-height: 30; -fx-pref-height: 30;
+    -fx-padding: 3 12;
+    -fx-background-color: transparent;
+    -fx-border-color: -te-border;
+    -fx-text-fill: -ff-ink;
+}
+.task-editor-dialog .task-editor-template-back:hover {
+    -fx-background-color: -ff-hover; -fx-border-color: -ff-muted;
+}
+.task-editor-dialog .task-editor-template-back:disabled {
+    -fx-background-color: transparent;
+    -fx-border-color: -te-border;
+    -fx-text-fill: -ff-muted;
+    -fx-opacity: .58;
+}
+.task-editor-dialog.editor-dialog .button-bar .button {
+    -fx-min-height: 36; -fx-pref-height: 36;
+    -fx-padding: 6 15;
+}
+.task-editor-dialog.editor-dialog .button-bar .button.secondary {
+    -fx-background-color: transparent;
+    -fx-border-color: -te-border;
+    -fx-text-fill: -ff-ink;
+}
+.task-editor-dialog.editor-dialog .button-bar .button.secondary:hover {
+    -fx-background-color: -ff-hover; -fx-border-color: -ff-muted;
+}
+.task-editor-dialog.editor-dialog .button-bar .button.primary {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.task-editor-dialog.editor-dialog .button-bar .button.primary:hover {
+    -fx-background-color: derive(-fx-accent, 12%);
+}
+.task-editor-dialog.editor-dialog .button-bar .button.primary:disabled {
+    -fx-background-color: -te-control;
+    -fx-border-color: transparent;
+    -fx-text-fill: -ff-muted;
+    -fx-opacity: .72;
+}
+.task-editor-dialog .task-editor-template-back:focused,
+.task-editor-dialog.editor-dialog .button-bar .button:focused {
+    -fx-border-color: -fx-accent;
+}
+
+/* 140: shared scrollbars. Six-pixel visible thumb inside a ten-pixel drag target. */
+.scroll-bar {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+    -fx-effect: null;
+}
+.scroll-bar:vertical { -fx-pref-width: 10; -fx-min-width: 10; -fx-max-width: 10; }
+.scroll-bar:horizontal { -fx-pref-height: 10; -fx-min-height: 10; -fx-max-height: 10; }
+.scroll-bar > .track,
+.scroll-bar > .track-background {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+.scroll-bar > .thumb {
+    -fx-background-color: ladder(-fx-base, #4a5060 0%, #4a5060 55%, #a4a9b5 100%);
+    -fx-background-radius: 99;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-effect: null;
+}
+.scroll-bar:vertical > .thumb { -fx-background-insets: 1 2 1 2; }
+.scroll-bar:horizontal > .thumb { -fx-background-insets: 2 1 2 1; }
+.scroll-bar > .thumb:hover,
+.scroll-bar > .thumb:pressed { -fx-background-color: -fx-accent; }
+.scroll-bar > .increment-button,
+.scroll-bar > .decrement-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+    -fx-opacity: 0;
+    -fx-shape: null;
+}
+.scroll-bar:vertical > .increment-button,
+.scroll-bar:vertical > .decrement-button { -fx-pref-height: 0; -fx-min-height: 0; -fx-max-height: 0; }
+.scroll-bar:horizontal > .increment-button,
+.scroll-bar:horizontal > .decrement-button { -fx-pref-width: 0; -fx-min-width: 0; -fx-max-width: 0; }
+.scroll-bar > .increment-button > .increment-arrow,
+.scroll-bar > .decrement-button > .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-shape: null;
+}
+.scroll-pane > .corner,
+.virtual-flow > .corner { -fx-background-color: transparent; }

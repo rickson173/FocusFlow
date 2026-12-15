@@ -1,0 +1,58 @@
+/* FocusFlow shared selector/date styling. Loaded after the selected theme. */
+.root {
+    -ff-field: ladder(-fx-base, derive(-fx-base, 12%) 0%, derive(-fx-base, 9%) 55%, derive(-fx-base,-3%) 100%);
+    -ff-popup: -fx-base;
+    -ff-border: ladder(-fx-base, derive(-fx-base, 23%) 0%, derive(-fx-base, 20%) 55%, derive(-fx-base,-14%) 100%);
+    -ff-hover: ladder(-fx-base, derive(-fx-base, 21%) 0%, derive(-fx-base, 18%) 55%, derive(-fx-base,-7%) 100%);
+    -ff-selected: ladder(-fx-base, derive(-fx-accent,-62%) 0%, derive(-fx-accent,-55%) 55%, derive(-fx-accent,78%) 100%);
+    -ff-ink: ladder(-fx-base, #f0f2f8 0%, #e8eaf2 55%, #202538 100%);
+    -ff-muted: ladder(-fx-base, #a3aabd 0%, #a3aabd 55%, #566279 100%);
+}
+.combo-box-base, .editor-dialog .combo-box, .focus-panel .combo-box, .planning-toolbar .combo-box {
+    -fx-background-color: -ff-field; -fx-background-insets: 0; -fx-background-radius: 9;
+    -fx-border-color: -ff-border; -fx-border-radius: 9; -fx-border-width: 1;
+    -fx-padding: 0; -fx-min-height: 36px; -fx-cursor: hand;
+}
+.combo-box-base:hover { -fx-border-color: derive(-fx-accent,25%); }
+.combo-box-base:focused, .combo-box-base:showing { -fx-border-color: -fx-accent; -fx-background-insets: 0; }
+.combo-box > .list-cell { -fx-padding: 7 10; -fx-background-color: transparent; -fx-text-fill: -ff-ink; }
+.combo-box-base > .arrow-button { -fx-background-color: transparent; -fx-padding: 0 12 0 8; }
+.combo-box-base > .arrow-button > .arrow { -fx-background-color: -ff-muted; -fx-shape: "M 0 0 L 5 5 L 10 0 L 9 -1 L 5 3 L 1 -1 Z"; -fx-padding: 3 5; }
+.combo-box-popup > .list-view {
+    -fx-background-color: -ff-popup; -fx-background-insets: 0; -fx-background-radius: 10;
+    -fx-border-color: -ff-border; -fx-border-radius: 10; -fx-padding: 5;
+    -fx-effect: dropshadow(gaussian, #00000038, 14, .15, 0, 5);
+}
+.combo-box-popup > .list-view .list-cell {
+    -fx-background-color: transparent; -fx-background-insets: 2 1; -fx-background-radius: 7;
+    -fx-text-fill: -ff-ink; -fx-padding: 9 10; -fx-cell-size: 37;
+}
+.combo-box-popup > .list-view .list-cell:filled:hover, .combo-box-popup > .list-view .list-cell:filled:focused { -fx-background-color: -ff-hover; }
+.combo-box-popup > .list-view .list-cell:filled:selected, .combo-box-popup > .list-view .list-cell:filled:selected:hover { -fx-background-color: -ff-selected; -fx-text-fill: -ff-ink; }
+.modern-choice-title { -fx-text-fill: -ff-ink; }
+.modern-choice-check { -fx-text-fill: -fx-accent; -fx-font-weight: bold; -fx-min-width: 16; }
+.modern-date-field { -fx-background-color: -ff-field; -fx-background-radius: 9; -fx-border-color: -ff-border; -fx-border-radius: 9; -fx-min-height: 38; }
+.modern-date-field:hover, .modern-date-field:focus-within { -fx-border-color: -fx-accent; }
+.modern-date-field > .text-field { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 9 10; -fx-text-fill: -ff-ink; -fx-prompt-text-fill: -ff-muted; }
+.modern-date-field > .text-field:focused { -fx-background-color: transparent; }
+.modern-date-field > .modern-calendar-trigger { -fx-background-color: transparent; -fx-padding: 8 12; -fx-background-radius: 7; }
+.modern-date-field > .modern-calendar-trigger:hover { -fx-background-color: -ff-hover; }
+.modern-calendar-icon { -fx-fill: transparent; -fx-stroke: -fx-accent; -fx-stroke-width: 1.5; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.modern-calendar-popup { -fx-background-color: -ff-popup; -fx-background-radius: 13; -fx-border-color: -ff-border; -fx-border-radius: 13; -fx-padding: 12; -fx-effect: dropshadow(gaussian,#00000045,16,.1,0,5); }
+.modern-calendar-popup .modern-calendar-weekday { -fx-text-fill: -ff-muted; -fx-font-size: 11px; -fx-padding: 4 0; }
+.modern-calendar-popup .modern-calendar-nav { -fx-background-color: -ff-field; -fx-text-fill: -ff-ink; -fx-padding: 6 11; -fx-font-size: 16px; }
+.modern-calendar-popup .modern-calendar-day { -fx-background-color: -ff-field; -fx-background-insets: 0; -fx-background-radius: 7; -fx-text-fill: -ff-ink; -fx-padding: 0; -fx-min-width: 36; -fx-pref-width: 36; -fx-min-height: 34; -fx-pref-height: 34; -fx-border-radius: 7; -fx-border-color: transparent; }
+.modern-calendar-popup .modern-calendar-day.today { -fx-border-color: -fx-accent; }
+.modern-calendar-popup .modern-calendar-day:hover, .modern-calendar-popup .modern-calendar-nav:hover { -fx-background-color: -ff-hover; }
+.modern-calendar-popup .modern-calendar-day.selected { -fx-background-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold; }
+.modern-calendar-popup .modern-calendar-day:disabled { -fx-opacity: .30; }
+
+/* 122: compact controls and a bounded year editor instead of thousands of choices. */
+.combo-box-popup > .list-view { -fx-effect: null; -fx-padding: 4; -fx-fixed-cell-size: 36; }
+.combo-box-popup > .list-view .list-cell { -fx-padding: 5 10; -fx-background-insets: 2 2; }
+.combo-box-popup > .list-view .list-cell:filled:selected { -fx-background-color: -ff-selected; }
+.modern-calendar-popup { -fx-effect: null; -fx-padding: 11; }
+.modern-calendar-year { -fx-background-color: -ff-field; -fx-background-radius: 8; -fx-border-color: -ff-border; -fx-border-radius: 8; }
+.modern-calendar-year > .text-field { -fx-background-color: transparent; -fx-text-fill: -ff-ink; -fx-padding: 7 5; }
+.modern-calendar-year .increment-arrow-button, .modern-calendar-year .decrement-arrow-button { -fx-background-color: -ff-field; -fx-padding: 4 7; }
+.modern-calendar-year .increment-arrow-button:hover, .modern-calendar-year .decrement-arrow-button:hover { -fx-background-color: -ff-hover; }
