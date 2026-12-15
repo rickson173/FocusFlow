@@ -49,7 +49,7 @@ final class FloatingClockFace extends JComponent {
             if(paused){g.draw(new Line2D.Double(cx-3,cy-6,cx-3,cy+6));g.draw(new Line2D.Double(cx+3,cy-6,cx+3,cy+6));}
             else if(rest){g.draw(new RoundRectangle2D.Double(cx-7,cy-4,12,10,4,4));g.draw(new Arc2D.Double(cx+3,cy-3,7,6,-90,180,Arc2D.OPEN));g.draw(new Line2D.Double(cx-8,cy+9,cx+7,cy+9));}
             else {g.draw(new Ellipse2D.Double(cx-8,cy-8,16,16));g.draw(new Line2D.Double(cx,cy,cx,cy-5));g.draw(new Line2D.Double(cx,cy,cx+4,cy+2));}
-            g.setFont(new Font("Segoe UI",Font.BOLD,10));g.setColor(label);g.fill(new Ellipse2D.Double(68,17,5,5));g.drawString(state,79,23);
+            g.setFont(new Font("Segoe UI",Font.BOLD,10));g.setColor(label);g.fill(new Ellipse2D.Double(68,17,5,5));g.drawString(UiLanguage.text(state, "en".equals(java.util.prefs.Preferences.userNodeForPackage(Main.class).get("ui.language", "pt"))),79,23);
             g.setColor(text);g.setFont(new Font("Segoe UI",Font.BOLD,30));
             while(g.getFontMetrics().stringWidth(time)>WIDTH-80 && g.getFont().getSize()>16)g.setFont(g.getFont().deriveFont((float)g.getFont().getSize()-1));
             g.drawString(time,68,53);
