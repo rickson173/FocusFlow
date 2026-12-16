@@ -20,6 +20,7 @@ try {
  }
  foreach ($file in Get-ChildItem -LiteralPath $app -Force) {
   if ($file.Name -eq $jar -or $file.Name -eq 'FocusFlow.cfg' -or $file.Name -eq '.jpackage.xml') { continue }
+  if ($file.Name -cmatch '^focusflow-\d+\.\d+\.\d+\.jar$') { throw "Unexpected extra application JAR: $($file.Name)" }
   if ($file.PSIsContainer -or $file.Name -notmatch '^[A-Za-z0-9_.-]+$') { throw "Unsupported app entry: $($file.Name)" }
   $lines+="file.$($file.Name)=$((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
  }

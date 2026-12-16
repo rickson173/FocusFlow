@@ -11,10 +11,12 @@ import java.util.zip.*;
 /** Only updates packaged Windows installations. Development trees are never modified. */
 final class IncrementalUpdate {
     static final long LIMIT=32L*1024*1024;
+    static final long FULL_LIMIT=768L*1024*1024;
+    static boolean applicationJar(String name){return name.matches("focusflow-(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.jar");}
     record Prepared(Path root,Path work,String oldVersion,String newVersion) {
         void launch() throws IOException {
             Path system=Path.of(System.getenv("SystemRoot"),"System32","WindowsPowerShell","v1.0","powershell.exe");
-            new ProcessBuilder(system.toString(),"-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",
+            new ProcessBuilder(system.toString(),"-NoProfile","-NonInteractive","-WindowStyle","Hidden","-ExecutionPolicy","Bypass","-File",
                 work.resolve("apply.ps1").toString(),"-Root",root.toString(),"-Work",work.toString(),"-OldVersion",oldVersion,
                 "-NewVersion",newVersion,"-ParentPid",Long.toString(ProcessHandle.current().pid()))
                 .directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("launcher.log").toFile()).start();
@@ -72,7 +74,7 @@ final class IncrementalUpdate {
             for(Path p:files.sorted().toList()){
                 String n=p.getFileName().toString();
                 if(Files.isSymbolicLink(p)||!Files.isRegularFile(p))return "Unexpected installed entry: "+n;
-                if(n.equals("FocusFlow.cfg")||n.equals("focusflow-"+installed+".jar")||packagingMetadata(n))continue;
+                if(n.equals("FocusFlow.cfg")||applicationJar(n)||packagingMetadata(n))continue;
                 String hash=manifest.getProperty("file."+n);
                 if(hash==null)return "Unexpected installed dependency: "+n;
                 if(!hash.equals(sha(p)))return "Dependency SHA256 differs: "+n;
@@ -97,11 +99,7 @@ final class IncrementalUpdate {
         Path work=Files.createTempDirectory("focusflow-update-");
         Path sums=work.resolve("SHA256SUMS.txt"),zip=work.resolve(name);
         fetch(result.checksums,sums,65536,p->{});
-        String expected=null;
-        for(String line:Files.readAllLines(sums))if(line.matches("[a-fA-F0-9]{64}  "+java.util.regex.Pattern.quote(name))){if(expected!=null)throw new IOException("Duplicate checksum");expected=line.substring(0,64).toLowerCase(Locale.ROOT);}
-        if(expected==null)throw new IOException("Missing checksum");
-        fetch(result.incremental,zip,LIMIT,progress);
-        if(!expected.equals(sha(zip)))throw new IOException("Download checksum mismatch");
+        verifiedDownload(result.incremental,sums,zip,LIMIT,progress);
         extract(zip,work,next);
         Properties manifest=properties(work.resolve("update.properties"));
         if(!next.equals(manifest.getProperty("version")))throw new IOException("Incremental manifest version mismatch");
@@ -111,14 +109,63 @@ final class IncrementalUpdate {
         String oldCfg=Files.readString(root.resolve("app/FocusFlow.cfg")).replace("\r\n","\n");
         String newCfg=Files.readString(work.resolve("FocusFlow.cfg")).replace("\r\n","\n");
         if(!launcherCompatible(oldCfg,newCfg,old,next))throw new IOException("Launcher configuration changed; full package required");
-        try(java.util.jar.JarFile jar=new java.util.jar.JarFile(work.resolve("focusflow-"+next+".jar").toFile())){
-            var entry=jar.getJarEntry("focusflow-version.properties");if(entry==null)throw new IOException("Missing version in JAR");
-            Properties p=new Properties();try(InputStream in=jar.getInputStream(entry)){p.load(in);}if(!next.equals(p.getProperty("version")))throw new IOException("JAR version mismatch");
-        }
+        verifyJar(work.resolve("focusflow-"+next+".jar"),next);
         try(InputStream in=IncrementalUpdate.class.getResourceAsStream("/update/apply.ps1")){if(in==null)throw new IOException("Missing updater");Files.copy(in,work.resolve("apply.ps1"));}
         // The helper rechecks payload hashes immediately before the replacement.
         Files.writeString(work.resolve("payload.sha256"),sha(work.resolve("focusflow-"+next+".jar"))+"\n"+sha(work.resolve("FocusFlow.cfg"))+"\n"+sha(root.resolve("app/focusflow-"+old+".jar"))+"\n"+sha(root.resolve("app/FocusFlow.cfg"))+"\n");
         return new Prepared(root,work,old,next);
+    }
+    private static void verifiedDownload(String url,Path sums,Path zip,long limit,DoubleConsumer progress)throws Exception {
+        String name=zip.getFileName().toString(),expected=null;
+        for(String line:Files.readAllLines(sums))if(line.matches("[a-fA-F0-9]{64}  "+java.util.regex.Pattern.quote(name))){if(expected!=null)throw new IOException("Duplicate checksum");expected=line.substring(0,64).toLowerCase(Locale.ROOT);}
+        if(expected==null)throw new IOException("Missing checksum");
+        fetch(url,zip,limit,progress);
+        if(!expected.equals(sha(zip)))throw new IOException("Download checksum mismatch");
+    }
+    private static void verifyJar(Path path,String version)throws Exception {
+        try(java.util.jar.JarFile jar=new java.util.jar.JarFile(path.toFile())){
+            var entry=jar.getJarEntry("focusflow-version.properties");if(entry==null)throw new IOException("Missing version in JAR");
+            Properties p=new Properties();try(InputStream in=jar.getInputStream(entry)){p.load(in);}if(!version.equals(p.getProperty("version")))throw new IOException("JAR version mismatch");
+        }
+    }
+    static Prepared prepareFull(ReleaseSupport.Result result,DoubleConsumer progress)throws Exception {
+        Path root=installation();if(root==null)throw new IOException("Not a packaged Windows installation");
+        String old=GitHubUpdates.VERSION,next=ReleaseSupport.normalized(result.version);
+        if(ReleaseSupport.compare(next,old)<=0)throw new IOException("Not a newer release");
+        String tag="v"+next,name="FocusFlow-"+next+"-Windows.zip";
+        if(!ReleaseSupport.trustedAsset(result.download,GitHubUpdates.REPO,tag,name)||!ReleaseSupport.trustedAsset(result.checksums,GitHubUpdates.REPO,tag,"SHA256SUMS.txt"))throw new IOException("Verified full package unavailable");
+        Path work=Files.createTempDirectory("focusflow-full-update-");
+        Path sums=work.resolve("SHA256SUMS.txt"),zip=work.resolve(name);
+        fetch(result.checksums,sums,65536,p->{});verifiedDownload(result.download,sums,zip,FULL_LIMIT,progress);
+        Path stage=Files.createDirectory(work.resolve("full"));extractFull(zip,stage);
+        verifyFull(stage,next);
+        try(InputStream in=IncrementalUpdate.class.getResourceAsStream("/update/apply-full.ps1")){if(in==null)throw new IOException("Missing full updater");Files.copy(in,work.resolve("apply.ps1"));}
+        List<String> hashes=new ArrayList<>();
+        try(var files=Files.walk(stage)){for(Path f:files.filter(Files::isRegularFile).sorted().toList())hashes.add(sha(f)+"  "+stage.relativize(f).toString().replace('\\','/'));}
+        Files.write(work.resolve("full.sha256"),hashes);
+        Files.writeString(work.resolve("installed.sha256"),sha(root.resolve("app/focusflow-"+old+".jar"))+"\n"+sha(root.resolve("app/FocusFlow.cfg"))+"\n");
+        return new Prepared(root,work,old,next);
+    }
+    static void verifyFull(Path stage,String next)throws Exception {
+        for(String name:List.of("FocusFlow.exe","app/FocusFlow.cfg","runtime/release","runtime/bin/server/jvm.dll","app/focusflow-"+next+".jar"))if(!Files.isRegularFile(stage.resolve(name)))throw new IOException("Missing package file: "+name);
+        verifyJar(stage.resolve("app/focusflow-"+next+".jar"),next);
+        String cfg=Files.readString(stage.resolve("app/FocusFlow.cfg"));if(!cfg.contains("focusflow-"+next+".jar"))throw new IOException("Launcher version mismatch");
+        try(var files=Files.list(stage.resolve("app"))){if(files.anyMatch(f->applicationJar(f.getFileName().toString())&&!f.getFileName().toString().equals("focusflow-"+next+".jar")))throw new IOException("Unexpected extra application JAR in full package");}
+    }
+    static void extractFull(Path zip,Path stage)throws IOException {
+        Set<String> names=new HashSet<>();long total=0;int count=0;
+        try(ZipInputStream in=new ZipInputStream(Files.newInputStream(zip))){ZipEntry e;byte[] buf=new byte[32768];while((e=in.getNextEntry())!=null){
+            String raw=e.getName().replace('\\','/');if(raw.equals("FocusFlow/")&&e.isDirectory())continue;
+            if(!raw.startsWith("FocusFlow/"))throw new IOException("Unexpected package root");
+            String n=raw.substring(10);if(e.isDirectory()&&n.endsWith("/"))n=n.substring(0,n.length()-1);
+            String[] parts=n.split("/",-1);
+            if(++count>20000||!names.add(n.toLowerCase(Locale.ROOT))||!Set.of("app","runtime","FocusFlow.exe","LICENSE","USUARIO.txt").contains(parts[0]))throw new IOException("Unexpected full ZIP entry: "+n);
+            if(!Set.of("app","runtime").contains(parts[0])&&(parts.length!=1||e.isDirectory()))throw new IOException("Unexpected package file: "+n);
+            for(String part:parts)if(part.isEmpty()||part.equals(".")||part.equals("..")||part.endsWith(".")||part.endsWith(" ")||!part.matches("[A-Za-z0-9_. +()@-]+")||part.matches("(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\\..*)?"))throw new IOException("Unsafe package path: "+n);
+            Path out=stage.resolve(n).normalize();if(!out.startsWith(stage))throw new IOException("Unsafe package path");
+            if(e.isDirectory()){Files.createDirectories(out);continue;}Files.createDirectories(out.getParent());
+            try(OutputStream dest=Files.newOutputStream(out,StandardOpenOption.CREATE_NEW)){int k;while((k=in.read(buf))!=-1){total+=k;if(total>FULL_LIMIT*2)throw new IOException("Unpacked full update too large");dest.write(buf,0,k);}}
+        }}
     }
     static void extract(Path zip,Path work,String version)throws IOException {
         Set<String> names=Set.of("focusflow-"+version+".jar","FocusFlow.cfg","update.properties");Set<String> seen=new HashSet<>();long total=0;

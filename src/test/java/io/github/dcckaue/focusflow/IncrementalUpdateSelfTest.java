@@ -22,6 +22,9 @@ public final class IncrementalUpdateSelfTest {
         assert IncrementalUpdate.installation(mavenJar,"Windows 11","1.0.2")==null;
         Properties m=new Properties();m.setProperty("format","1");m.setProperty("runtime.JAVA_VERSION","\"21.0.9\"");m.setProperty("runtime.MODULES","\"java.base\"");m.setProperty("file.dep.jar",IncrementalUpdate.sha(dep));
         assert IncrementalUpdate.compatible(root,m,"1.0.2");
+        Files.writeString(app.resolve("focusflow-1.2.0.jar"),"stale");
+        assert IncrementalUpdate.compatible(root,m,"1.0.2");
+        Files.delete(app.resolve("focusflow-1.2.0.jar"));
         Files.writeString(dep,"changed");assert !IncrementalUpdate.compatible(root,m,"1.0.2");
         Files.writeString(dep,"dependency");Files.writeString(app.resolve("extra.jar"),"x");assert !IncrementalUpdate.compatible(root,m,"1.0.2");Files.delete(app.resolve("extra.jar"));
         m.setProperty("runtime.JAVA_VERSION","21.0.10");assert !IncrementalUpdate.compatible(root,m,"1.0.2");
@@ -52,6 +55,14 @@ public final class IncrementalUpdateSelfTest {
         String base="https://github.com/rickson173/FocusFlow/releases/download/v1.0.3/";
         var r=ReleaseSupport.evaluate("1.0.2","v1.0.3",false,false,"",Map.of("FocusFlow-1.0.3-Windows.zip",base+"FocusFlow-1.0.3-Windows.zip","FocusFlow-1.0.3-Update.zip",base+"FocusFlow-1.0.3-Update.zip","SHA256SUMS.txt",base+"SHA256SUMS.txt"),"rickson173/FocusFlow",false);
         assert r.incremental!=null && r.checksums!=null;
+        Path full=root.resolve("full.zip"),fullOut=Files.createDirectory(root.resolve("full-out"));
+        try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(full))){for(String n:List.of("FocusFlow/app/FocusFlow.cfg","FocusFlow/runtime/bin/server/jvm.dll","FocusFlow/FocusFlow.exe")){z.putNextEntry(new ZipEntry(n));z.write(1);z.closeEntry();}}
+        IncrementalUpdate.extractFull(full,fullOut);assert Files.exists(fullOut.resolve("runtime/bin/server/jvm.dll"));
+        for(String name:List.of("FocusFlow/app/../../bad","FocusFlow/app/CON.txt","FocusFlow/user-data.json","FocusFlow/app/x:bad")){
+            Path malicious=Files.createTempFile(root,"bad-full",".zip");
+            try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(malicious))){z.putNextEntry(new ZipEntry(name));z.write(1);z.closeEntry();}
+            boolean denied=false;try{IncrementalUpdate.extractFull(malicious,Files.createTempDirectory(root,"rejected"));}catch(java.io.IOException ex){denied=true;}assert denied:name;
+        }
         System.out.println("IncrementalUpdate: assertions OK");
     }
 }

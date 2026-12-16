@@ -58,12 +58,12 @@ final class ReleaseSupport {
         String name=expectedAsset(version,mobile),url=assets.get(name);
         if(url==null || !trustedAsset(url,repo,tag,name))return new Result(Status.NO_ASSET,version,"",null);
         String body=notes==null?"":notes.trim();
-        if(body.length()>1500)body=body.substring(0,1500)+"…";
+        if(body.length()>24000)body=body.substring(0,24000)+"…";
         String patch=null,sums=null;
         if(!mobile){
             String patchName="FocusFlow-"+version+"-Update.zip";
             String a=assets.get(patchName),b=assets.get("SHA256SUMS.txt");
-            if(trustedAsset(a,repo,tag,patchName)&&trustedAsset(b,repo,tag,"SHA256SUMS.txt")){patch=a;sums=b;}
+            if(trustedAsset(b,repo,tag,"SHA256SUMS.txt")){sums=b;if(trustedAsset(a,repo,tag,patchName))patch=a;}
         }
         return new Result(Status.AVAILABLE,version,body,url,patch,sums);
     }

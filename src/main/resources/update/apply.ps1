@@ -28,7 +28,7 @@ try {
  New-Item -ItemType Directory -Path $stage | Out-Null
  foreach ($file in Get-ChildItem -LiteralPath $app -Force) {
   if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected installed app entry' }
-  if ($file.Name -ne $oldJar -and $file.Name -ne 'FocusFlow.cfg') { Copy-Item -LiteralPath $file.FullName -Destination $stage }
+  if ($file.Name -cnotmatch '^focusflow-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.jar$' -and $file.Name -ne 'FocusFlow.cfg') { Copy-Item -LiteralPath $file.FullName -Destination $stage }
  }
  Copy-Item -LiteralPath $paths[0],$paths[1] -Destination $stage
  if ((Hash (Join-Path $stage $newJar)) -cne $hashes[0] -or (Hash (Join-Path $stage 'FocusFlow.cfg')) -cne $hashes[1]) { throw 'Staging verification failed' }

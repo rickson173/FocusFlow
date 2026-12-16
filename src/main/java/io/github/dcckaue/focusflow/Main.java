@@ -383,63 +383,81 @@ public final class Main extends Application {
             });
         },"focusflow-release-check");worker.setDaemon(true);worker.start();
     }
-    private void showReleaseOffer(ReleaseSupport.Result result){
-        if(releaseDialogOpen)return;
-        releaseDialogOpen=true;
+    private VBox releaseVersionCard(String caption,String version,boolean target){
+        Label value=label(version,"section-title");value.setStyle("-fx-font-size: 24px;"+(target?"-fx-text-fill: "+effectiveAccent()+";":""));
+        VBox card=new VBox(5,label(caption,"eyebrow"),value);card.setPadding(new Insets(12,16,12,16));card.setAlignment(Pos.CENTER_LEFT);card.setMaxWidth(Double.MAX_VALUE);
+        card.setStyle("-fx-background-color: "+(target?effectiveAccent()+"19":(preferences.light()?"#eceef4":"#232733"))+"; -fx-background-radius: 12;");HBox.setHgrow(card,Priority.ALWAYS);return card;
+    }
+    private HBox releaseVersions(String next){
+        HBox versions=new HBox(12,releaseVersionCard(updateText("INSTALADA","INSTALLED"),GitHubUpdates.VERSION,false),label("→","section-title"),releaseVersionCard(updateText("DISPONÍVEL","AVAILABLE"),next,true));versions.setAlignment(Pos.CENTER);return versions;
+    }
+    private VBox releaseNotes(String notes){
+        VBox list=new VBox(8);list.setPadding(new Insets(3,12,12,3));
+        String source=notes.isBlank()?updateText("Atualização oficial do FocusFlow.","Official FocusFlow update."):notes;
+        for(String raw:source.split("\\R")){
+            String line=raw.trim();if(line.isEmpty()||line.matches("[-*_]{3,}"))continue;
+            boolean heading=line.matches("^#{1,6}\\s+.*"),bullet=line.matches("^[-*+]\\s+.*");
+            String value=line.replaceFirst("^#{1,6}\\s+","").replaceFirst("^[-*+]\\s+","").replace("**","").replace("__","").replace("`","");
+            if(heading){Label title=label(value,"section-title");title.setWrapText(true);title.setStyle("-fx-font-size: 14px;");VBox.setMargin(title,new Insets(8,0,0,0));list.getChildren().add(title);}
+            else{Label text=label(value,"muted");text.setWrapText(true);text.setMaxWidth(Double.MAX_VALUE);if(bullet){HBox item=new HBox(8,label("•","section-title"),text);item.setAlignment(Pos.TOP_LEFT);HBox.setHgrow(text,Priority.ALWAYS);list.getChildren().add(item);}else list.getChildren().add(text);}
+        }return list;
+    }
+    private void showReleaseOffer(ReleaseSupport.Result result){showReleaseOffer(result,false);}
+    private void showReleaseOffer(ReleaseSupport.Result result,boolean preview){
+        if(releaseDialogOpen)return;releaseDialogOpen=true;
         try{
-            boolean internal=result.incremental!=null && IncrementalUpdate.installation()!=null;
+            boolean internal=preview||(result.checksums!=null && IncrementalUpdate.installation()!=null);
             ButtonType download=new ButtonType(internal?updateText("Atualizar agora","Update now"):updateText("Baixar atualização","Download update"),ButtonBar.ButtonData.OK_DONE);
-            ButtonType later=new ButtonType(updateText("Lembrar mais tarde","Remind me later"),ButtonBar.ButtonData.CANCEL_CLOSE);
-            Dialog<ButtonType> dialog=new Dialog<>();
-            dialog.setTitle(updateText("Nova atualização disponível!","New update available!"));
-            Label versions=label(updateText("Versão instalada: ","Installed version: ")+GitHubUpdates.VERSION+"\n"+updateText("Nova versão: ","New version: ")+result.version,"section-title");
-            versions.setWrapText(true);
-            Label notes=label(result.notes.isBlank()?updateText("Atualização oficial do FocusFlow.","Official FocusFlow update."):result.notes,"muted");
-            notes.setWrapText(true);notes.setMaxWidth(Double.MAX_VALUE);
-            ScrollPane notesScroll=new ScrollPane(notes);notesScroll.setFitToWidth(true);notesScroll.setPrefViewportHeight(145);notesScroll.setMaxHeight(185);
-            Label instructions=label(internal?updateText("O FocusFlow baixará o pacote incremental, verificará os arquivos e reiniciará. Finalize qualquer sessão de foco antes de continuar.","FocusFlow will download and verify the incremental package and restart. Finish any focus session first."):updateText("O navegador baixará o ZIP oficial do GitHub. Salve suas sessões, feche o programa (inclusive na bandeja) e extraia a nova versão em outra pasta.","Your browser will download the official GitHub ZIP. Save your sessions, exit the app (including the tray), and extract the new version into another folder."),"muted");
-            instructions.setWrapText(true);instructions.setMaxWidth(430);
-            VBox body=new VBox(12,versions,label(updateText("O que há de novo","What's new"),"section-title"),notesScroll,instructions);body.setPrefWidth(440);
+            ButtonType later=new ButtonType(updateText("Mais tarde","Later"),ButtonBar.ButtonData.CANCEL_CLOSE);
+            Dialog<ButtonType> dialog=new Dialog<>();dialog.setTitle(updateText("Nova versão do FocusFlow","New FocusFlow version"));
+            Label intro=label(updateText("Uma nova versão está pronta para você.","A new version is ready for you."),"muted");intro.setWrapText(true);
+            ScrollPane notesScroll=new ScrollPane(releaseNotes(result.notes));notesScroll.setFitToWidth(true);notesScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);notesScroll.setPrefViewportHeight(250);notesScroll.setMaxHeight(300);notesScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;");
+            Label instructions=label(internal?updateText("Download verificado • Backup dos arquivos • Reinício automático. Finalize a sessão de foco antes de continuar.","Verified download • Application backup • Automatic restart. Finish your focus session first."):updateText("Baixe o pacote oficial e extraia em uma nova pasta.","Download the official package and extract it into a new folder."),"muted");instructions.setWrapText(true);instructions.setMaxWidth(Double.MAX_VALUE);
+            VBox body=new VBox(12,intro,releaseVersions(result.version),label(updateText("O que há de novo","What's new"),"section-title"),notesScroll,new Separator(),instructions);body.setPrefWidth(530);
             dialog.getDialogPane().setContent(body);dialog.getDialogPane().getButtonTypes().setAll(download,later);
-            if(showThemedDialog(dialog).orElse(later)==download){
-                if(internal)installRelease(result);else openFullRelease(result);
-            }
+            if(showThemedDialog(dialog).orElse(later)==download&&!preview){if(internal)installRelease(result,result.incremental==null);else openFullRelease(result);}
         }finally{releaseDialogOpen=false;}
     }
-
     private boolean installingRelease;
     private void openFullRelease(ReleaseSupport.Result result){
         try{getHostServices().showDocument(result.download);}catch(Exception ex){notifyUser("FocusFlow",updateText("Não foi possível abrir o navegador.","Could not open the browser."),false);}
     }
-    private void installRelease(ReleaseSupport.Result result){
+    private void installRelease(ReleaseSupport.Result result,boolean full){
         if(installingRelease||exiting)return;
         if(locked()){notifyUser("FocusFlow",updateText("Finalize a sessão de foco antes de atualizar.","Finish the focus session before updating."),false);return;}
         installingRelease=true;
         Dialog<ButtonType> progress=new Dialog<>();progress.initOwner(window);progress.setTitle(updateText("Atualizando FocusFlow","Updating FocusFlow"));
-        Label status=new Label(updateText("Baixando e verificando a atualização...","Downloading and verifying the update..."));status.setWrapText(true);
-        ProgressBar bar=new ProgressBar(-1);bar.setMaxWidth(Double.MAX_VALUE);
-        VBox box=new VBox(12,new Label(GitHubUpdates.VERSION+" → "+result.version),status,bar);box.setPrefWidth(420);
+        Label status=label(full?updateText("Baixando pacote completo...","Downloading full package..."):updateText("Baixando atualização incremental...","Downloading incremental update..."),"section-title");status.setWrapText(true);
+        Label detail=label(updateText("Verificando integridade antes da instalação.","Verifying integrity before installation."),"muted");detail.setWrapText(true);
+        Label percent=label("…","muted");ProgressBar bar=new ProgressBar(-1);bar.setMaxWidth(Double.MAX_VALUE);
+        VBox box=new VBox(14,releaseVersions(result.version),status,bar,percent,detail);box.setPrefWidth(460);
         progress.getDialogPane().setContent(box);progress.getDialogPane().getStylesheets().setAll(themeSheets());progress.getDialogPane().getStyleClass().add("focusflow-dialog");progress.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-        progress.getDialogPane().lookupButton(ButtonType.CLOSE).setDisable(true);
-        progress.setOnCloseRequest(e->{if(installingRelease)e.consume();});
-        progress.show();
+        progress.getDialogPane().lookupButton(ButtonType.CLOSE).setDisable(true);progress.setOnCloseRequest(e->{if(installingRelease)e.consume();});
+        ModernDialog.prepare(progress,window,settingsGlyph("file",effectiveAccent()),effectiveAccent());progress.show();
         Thread worker=new Thread(()->{
             try{
-                IncrementalUpdate.Prepared ready=IncrementalUpdate.prepare(result,p->Platform.runLater(()->bar.setProgress(p)));
+                java.util.function.DoubleConsumer onProgress=p->Platform.runLater(()->{bar.setProgress(p>=1?-1:p);percent.setText(p>=1?updateText("Verificando arquivos…","Verifying files…"):(int)(p*100)+"%");});
+                IncrementalUpdate.Prepared ready=full?IncrementalUpdate.prepareFull(result,onProgress):IncrementalUpdate.prepare(result,onProgress);
                 Platform.runLater(()->{
                     try{
                         if(exiting||locked())throw new IllegalStateException("Focus session active or application closing");
                         status.setText(updateText("Instalando e reiniciando...","Installing and restarting..."));
-                        ready.launch(); installingRelease=false;progress.close();exiting=true;Platform.exit();
-                    }catch(Exception ex){releaseInstallFailure(progress,result,ex);}
+                        ready.launch();installingRelease=false;progress.close();exiting=true;Platform.exit();
+                    }catch(Exception ex){releaseInstallFailure(progress,result,ex,full);}
                 });
-            }catch(Exception ex){Platform.runLater(()->releaseInstallFailure(progress,result,ex));}
-        },"focusflow-incremental-update");worker.setDaemon(true);worker.start();
+            }catch(Exception ex){Platform.runLater(()->releaseInstallFailure(progress,result,ex,full));}
+        },"focusflow-release-install");worker.setDaemon(true);worker.start();
     }
-    private void releaseInstallFailure(Dialog<ButtonType> dialog,ReleaseSupport.Result result,Exception ex){
+    private void releaseInstallFailure(Dialog<ButtonType> dialog,ReleaseSupport.Result result,Exception ex,boolean full){
         installingRelease=false;dialog.close();
-        Alert alert=new Alert(Alert.AlertType.CONFIRMATION,updateText("Não foi possível preparar a atualização incremental. Nenhum arquivo instalado foi alterado. Baixar o pacote completo?","Could not prepare the incremental update. No installed files were changed. Download the full package?")+"\n\n"+ex.getMessage(),ButtonType.YES,ButtonType.NO);
-        if(showThemedDialog(alert).orElse(ButtonType.NO)==ButtonType.YES)openFullRelease(result);
+        Dialog<ButtonType> failure=new Dialog<>();failure.setTitle(updateText("Não foi possível atualizar","Could not update"));
+        boolean retryFull=!full&&result.checksums!=null;
+        Label explanation=label(retryFull?updateText("A atualização incremental não pôde ser preparada. Você pode baixar e instalar o pacote completo aqui, sem abrir o navegador.","The incremental update could not be prepared. You can download and install the full package here without opening the browser."):updateText("A atualização não foi preparada. Nenhum arquivo instalado foi alterado. Tente novamente mais tarde.","The update could not be prepared. No installed files were changed. Try again later."),"muted");explanation.setWrapText(true);
+        Label technical=label(String.valueOf(ex.getMessage()),"muted");technical.setWrapText(true);technical.setMaxWidth(450);TitledPane details=new TitledPane(updateText("Detalhes técnicos","Technical details"),technical);details.setExpanded(false);
+        VBox body=new VBox(12,explanation,details);body.setPrefWidth(460);failure.getDialogPane().setContent(body);
+        ButtonType retry=new ButtonType(updateText("Instalar pacote completo","Install full package"),ButtonBar.ButtonData.OK_DONE),later=new ButtonType(updateText("Mais tarde","Later"),ButtonBar.ButtonData.CANCEL_CLOSE);
+        if(retryFull)failure.getDialogPane().getButtonTypes().setAll(retry,later);else failure.getDialogPane().getButtonTypes().setAll(later);
+        if(showThemedDialog(failure).orElse(later)==retry)installRelease(result,true);
     }
 
     private VBox sidebar() {
@@ -2654,6 +2672,8 @@ public final class Main extends Application {
                 },"focusflow-dev-public-version");worker.setDaemon(true);worker.start();
             });
             updates.getChildren().addAll(label(updateText("Modo DEV · BUILD ","DEV mode · BUILD ")+GitHubUpdates.BUILD,"muted"),label(updateText("Atualizações locais pelo BAT. Instalação de releases públicas desativada neste ambiente.","Local updates via BAT. Public release installation disabled in this environment."),"muted"),publicVersion,checkPublic);
+            Button previewUpdate=new Button(updateText("Prévia da janela de atualização (DEV)","Update dialog preview (DEV)"));previewUpdate.getStyleClass().add("secondary");
+            previewUpdate.setOnAction(e->showReleaseOffer(new ReleaseSupport.Result(ReleaseSupport.Status.AVAILABLE,"1.2.1",updateText("# Atualizações melhoradas\n\n## Instalação automática\n- Pacote incremental ou completo dentro do aplicativo.\n- Verificação de integridade e reinício.\n\n## Interface\n- Novidades organizadas e progresso do download.","# Improved updates\n\n## Automatic installation\n- Incremental or full package inside the app.\n- Integrity checks and restart.\n\n## Interface\n- Organized release notes and download progress."),null),true));updates.getChildren().add(previewUpdate);
         }else{
             Button checkUpdate=new Button(updateText("Verificar atualizações","Check for updates"));checkUpdate.getStyleClass().add("secondary");checkUpdate.setOnAction(e->checkPublicRelease(true));
             updates.getChildren().addAll(label(updateText("Releases oficiais do GitHub. Verificação automática a cada 30 minutos.","Official GitHub releases. Automatic checks every 30 minutes."),"muted"),checkUpdate);

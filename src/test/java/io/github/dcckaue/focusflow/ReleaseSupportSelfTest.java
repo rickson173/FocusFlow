@@ -30,7 +30,9 @@ public final class ReleaseSupportSelfTest {
         String apkUrl="https://github.com/"+mobileRepo+"/releases/download/"+tag+"/"+apk;
         assert ReleaseSupport.evaluate("1.0.1",tag,false,false,"",Map.of(apk,apkUrl),mobileRepo,true).status==ReleaseSupport.Status.AVAILABLE;
         assert ReleaseSupport.evaluate("1.0.1",tag,false,false,"",Map.of(name,valid),mobileRepo,true).status==ReleaseSupport.Status.NO_ASSET;
-        assert ReleaseSupport.evaluate("1.0.1",tag,false,false,"x".repeat(2000),Map.of(name,valid),repo,false).notes.length()==1501;
-        System.out.println("ReleaseSupport: 22 assertions OK");
+        assert ReleaseSupport.evaluate("1.0.1",tag,false,false,"x".repeat(25000),Map.of(name,valid),repo,false).notes.length()==24001;
+        var fullOnly=ReleaseSupport.evaluate("1.0.1",tag,false,false,"",Map.of(name,valid,"SHA256SUMS.txt",valid.replace(name,"SHA256SUMS.txt")),repo,false);
+        assert fullOnly.incremental==null && fullOnly.checksums!=null;
+        System.out.println("ReleaseSupport: assertions OK");
     }
 }
