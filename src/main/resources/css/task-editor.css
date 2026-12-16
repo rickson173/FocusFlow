@@ -223,3 +223,153 @@
 }
 .scroll-pane > .corner,
 .virtual-flow > .corner { -fx-background-color: transparent; }
+
+/* 141: consistent accent, neutral disabled save and semantic task filters. */
+.task-editor-dialog.editor-dialog .button-bar .button.primary:disabled,
+.task-editor-dialog.editor-dialog .button-bar .button.primary:disabled:hover,
+.task-editor-dialog.editor-dialog .button-bar .button.primary:disabled:focused {
+    -fx-background-color: ladder(-fx-base,#292929 0%,#292929 55%,#e1e1e1 100%);
+    -fx-border-color: ladder(-fx-base,#393939 0%,#393939 55%,#c8c8c8 100%);
+    -fx-text-fill: ladder(-fx-base,#969696 0%,#969696 55%,#757575 100%);
+    -fx-background-insets: 0; -fx-opacity: 1; -fx-effect: null;
+}
+.task-editor-dialog .task-editor-mode:selected {
+    -fx-background-color: -fx-accent; -fx-border-color: -fx-accent;
+    -fx-text-fill: white; -fx-font-weight: bold;
+}
+.task-editor-dialog .task-editor-mode:selected:hover { -fx-background-color: derive(-fx-accent, 10%); }
+.task-editor-dialog .task-editor-mode:selected .task-small-glyph { -fx-stroke: white; }
+.task-status-pending { -task-status-color: ladder(-fx-base,#fbbf24 0%,#fbbf24 55%,#926000 100%); }
+.task-status-done { -task-status-color: ladder(-fx-base,#4ade80 0%,#4ade80 55%,#16743a 100%); }
+.task-status-overdue { -task-status-color: ladder(-fx-base,#f87171 0%,#f87171 55%,#b32334 100%); }
+.task-status-all { -task-status-color: ladder(-fx-base,#93c5fd 0%,#93c5fd 55%,#245c9c 100%); }
+.button.task-status-tab { -fx-padding: 7 11; -fx-graphic-text-gap: 6; -fx-border-width: 1; -fx-border-radius: 9; -fx-border-color: transparent; }
+.button.task-status-tab.secondary { -fx-text-fill: -task-status-color; }
+.button.task-status-tab.secondary .task-small-glyph { -fx-stroke: -task-status-color; }
+.button.task-status-tab.secondary:hover { -fx-border-color: -task-status-color; }
+.button.task-status-tab.primary { -fx-background-color: -fx-accent; -fx-text-fill: white; -fx-border-color: -task-status-color; }
+.button.task-status-tab.primary .task-small-glyph { -fx-stroke: -task-status-color; }
+.task-filter-choice > .list-cell { -fx-graphic-text-gap: 6; }
+.task-filter-choice .task-small-glyph { -fx-stroke: -fx-accent; }
+
+/* 142: compact icon filters and embedded search glyph. */
+.task-search-box > .task-search-input { -fx-padding: 8 12 8 34; }
+.icon-choice > .list-cell { -fx-graphic-text-gap: 7; }
+.icon-choice .modern-choice-title { -fx-text-overrun: ellipsis; }
+
+/* 143: task actions, priority popup and semantic metadata chips. */
+.task-priority-choice { -fx-min-width: 150; }
+.task-priority-choice .list-cell { -fx-padding: 7 9; -fx-font-size: 13px; }
+.task-priority-choice .combo-box-popup > .list-view { -fx-padding: 5; -fx-background-radius: 10; -fx-border-radius: 10; }
+.button.task-card-action { -fx-min-width: 34; -fx-pref-width: 34; -fx-min-height: 34; -fx-pref-height: 34; -fx-padding: 3; -fx-background-radius: 9; -fx-border-radius: 9; -fx-border-color: transparent; }
+.button.task-card-action:hover { -fx-background-color: -ff-hover; -fx-border-color: -fx-accent; }
+.context-menu.task-card-menu { -fx-background-color: -fx-base; -fx-background-insets: 0; -fx-background-radius: 11; -fx-border-radius: 11; -fx-border-color: -ff-border; -fx-padding: 5; }
+.task-card-menu .menu-item { -fx-padding: 9 15; -fx-background-radius: 7; -fx-min-width: 115; }
+.task-card-menu .menu-item .label { -fx-text-fill: -ff-ink; -fx-font-size: 13px; }
+.task-card-menu .menu-item:focused { -fx-background-color: -ff-hover; }
+.task-card-menu .task-delete-item .label { -fx-text-fill: ladder(-fx-base,#f87171 0%,#f87171 55%,#b32334 100%); }
+.label.task-detail-chip { -fx-background-color: -ff-field; -fx-background-radius: 99; -fx-border-radius: 99; -fx-border-width: 1; -fx-border-color: -ff-border; -fx-padding: 4 9; -fx-font-size: 12px; -fx-text-fill: -ff-ink; }
+.label.task-detail-baixa { -fx-text-fill: ladder(-fx-base,#86efac 0%,#86efac 55%,#166534 100%); }
+.label.task-detail-normal { -fx-text-fill: ladder(-fx-base,#fde047 0%,#fde047 55%,#854d0e 100%); }
+.label.task-detail-alta { -fx-text-fill: ladder(-fx-base,#fca5a5 0%,#fca5a5 55%,#991b1b 100%); }
+
+/* 144: compact goal overview, shared task actions and semantic metrics. */
+.goal-overview-card { -fx-spacing: 10; }
+.goal-overview-card .goal-name { -fx-font-size: 17px; }
+.goal-overview-card .separator .line { -fx-border-color: -ff-border transparent transparent transparent; }
+.goal-overview-value { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: -ff-ink; }
+.goal-overview-percent { -fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: -fx-accent; }
+.goal-overview-metric { -fx-background-color: -ff-field; -fx-background-radius: 10; -fx-border-color: -ff-border; -fx-border-radius: 10; -fx-padding: 10; }
+.goal-overview-metric-value { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -ff-ink; }
+.goal-overview-progress { -fx-pref-height: 9; -fx-min-height: 9; -fx-max-height: 9; }
+.goal-task-progress { -fx-pref-height: 5; -fx-min-height: 5; -fx-max-height: 5; -fx-accent: #22c55e; }
+.goal-overview-progress > .track, .goal-task-progress > .track { -fx-background-color: -ff-border; -fx-background-radius: 99; -fx-background-insets: 0; }
+.goal-overview-progress > .bar, .goal-task-progress > .bar { -fx-background-color: -fx-accent; -fx-background-radius: 99; -fx-background-insets: 0; -fx-padding: 0; }
+.button.goal-overview-details { -fx-background-radius: 99; -fx-border-radius: 99; -fx-padding: 9 16; }
+
+/* 145: goal dialogs reuse task editor geometry, typography and controls. */
+.goal-detail-dialog .goal-name { -fx-font-size: 17px; -fx-font-weight: bold; }
+.goal-detail-dialog .goal-overview-metric { -fx-padding: 8; }
+.goal-detail-dialog .goal-overview-metric-value { -fx-font-size: 16px; }
+.goal-detail-dialog .goal-detail-action { -fx-background-radius: 99; -fx-border-radius: 99; -fx-padding: 7 13; }
+.task-editor-dialog .goal-step-button { -fx-min-width: 32; -fx-pref-width: 32; -fx-padding: 4; -fx-font-size: 16px; }
+
+/* 146: dashboard tab glyphs follow the selected state. */
+.dashboard-tab.primary .task-small-glyph { -fx-stroke: white; }
+.dashboard-tab.secondary .task-small-glyph { -fx-stroke: -fx-accent; }
+
+/* 147: flat Focus workspace, optional session settings. */
+.focus-panel.focus-workspace-clean { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 10 12 14 12; -fx-spacing: 10; }
+.focus-workspace-clean .focus-icon-box { -fx-background-color: transparent; -fx-border-color: transparent; }
+.focus-workspace-clean .focus-caption { -fx-spacing: 4; }
+.focus-workspace-clean .combo-box { -fx-min-height: 38; }
+.focus-settings-gear { -fx-min-width: 40; -fx-pref-width: 40; -fx-min-height: 38; -fx-pref-height: 38; -fx-padding: 4; -fx-background-color: -ff-field; -fx-border-color: -ff-border; -fx-background-radius: 10; -fx-border-radius: 10; }
+.focus-settings-gear:hover, .focus-settings-gear:selected { -fx-border-color: -fx-accent; }
+.focus-session-options { -fx-padding: 8 12; -fx-background-color: -ff-field; -fx-background-radius: 10; -fx-border-color: -ff-border; -fx-border-radius: 10; }
+.focus-session-options .spinner { -fx-background-color: transparent; -fx-border-color: -ff-border; -fx-border-radius: 8; -fx-background-radius: 8; }
+.focus-compact-summary { -fx-spacing: 4; -fx-padding: 0 2; }
+.focus-compact-goal-name { -fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: -ff-ink; }
+.focus-compact-summary .button { -fx-padding: 5 10; -fx-background-radius: 99; -fx-border-radius: 99; }
+.focus-workspace-clean .focus-action { -fx-background-radius: 99; -fx-border-radius: 99; }
+.focus-floating-clean { -fx-background-color: transparent; -fx-padding: 2 0; }
+
+/* 148: readable dashboard glyphs; independent of compact editor tab icons. */
+.dashboard-tab.primary .dashboard-readable-glyph { -fx-stroke: white; }
+.dashboard-tab.secondary .dashboard-readable-glyph { -fx-stroke: -ff-ink; }
+.consistency-heading-icon { -fx-background-color: derive(-fx-accent, -25%); -fx-background-radius: 9; }
+.consistency-heading-icon .dashboard-readable-glyph { -fx-stroke: white; }
+
+/* 149: compact dashboard quick cards, aligned actions and unified navigation. */
+.dashboard-quick-panel .button.dashboard-view-all {
+    -fx-background-color: transparent; -fx-background-insets: 0;
+    -fx-border-color: -ff-border; -fx-border-width: 1; -fx-border-radius: 99;
+    -fx-background-radius: 99; -fx-padding: 4 9; -fx-font-size: 12px;
+    -fx-font-weight: normal; -fx-text-fill: -ff-ink;
+}
+.dashboard-quick-panel .button.dashboard-view-all:hover,
+.dashboard-quick-panel .button.dashboard-view-all:focused { -fx-background-color: -ff-hover; -fx-border-color: -fx-accent; }
+.dashboard-goal-meta { -fx-font-size: 12px; }
+.dashboard-quick-panel .button.dashboard-inline-action {
+    -fx-background-color: transparent; -fx-background-insets: 0;
+    -fx-border-color: transparent; -fx-border-radius: 7; -fx-background-radius: 7;
+    -fx-padding: 2 5; -fx-font-size: 12px; -fx-font-weight: normal;
+    -fx-text-fill: -ff-ink; -fx-graphic-text-gap: 4;
+}
+.dashboard-quick-panel .button.dashboard-inline-action:hover,
+.dashboard-quick-panel .button.dashboard-inline-action:focused { -fx-background-color: -ff-hover; -fx-border-color: -ff-border; }
+.dashboard-quick-panel .button.dashboard-inline-focus { -fx-text-fill: -ff-ink; }
+.dashboard-quick-panel .button.dashboard-inline-action:disabled { -fx-opacity: 0.45; -fx-background-color: transparent; }
+.dashboard-quick-panel .dashboard-deadline { -fx-background-radius: 99; -fx-padding: 3 8; }
+
+/* 150: single-line overview metrics and consistent inline goal actions. */
+.dashboard-metric-compact .dashboard-metric-value { -fx-font-size: 18px; }
+.dashboard-metric-compact .muted { -fx-font-size: 12px; }
+.focus-compact-summary .button.dashboard-inline-action {
+    -fx-background-color: transparent; -fx-background-insets: 0;
+    -fx-border-color: transparent; -fx-border-radius: 7; -fx-background-radius: 7;
+    -fx-padding: 2 5; -fx-font-size: 12px; -fx-font-weight: normal;
+    -fx-text-fill: -ff-ink; -fx-graphic-text-gap: 4;
+}
+.focus-compact-summary .button.dashboard-inline-action:hover,
+.focus-compact-summary .button.dashboard-inline-action:focused { -fx-background-color: -ff-hover; -fx-border-color: -ff-border; }
+.focus-compact-summary .dashboard-quick-progress { -fx-pref-height: 6; -fx-min-height: 6; -fx-max-height: 6; }
+
+/* 151: compact statistics, shared dashboard metric style. */
+.statistics-metric-compact { -fx-spacing: 7px; }
+.statistics-metric-compact .separator { -fx-padding: 0; }
+.statistics-comparison-row .statistics-caption { -fx-font-size: 11px; }
+.statistics-period-toolbar { -fx-padding: 0 0 2 0; }
+
+/* 152: deterministic three-column statistics and compact single-row controls. */
+.statistics-period-toolbar .dashboard-period { -fx-padding: 6 9; -fx-font-size: 12px; }
+.statistics-period-toolbar .dashboard-date-action { -fx-padding: 6 8; -fx-font-size: 12px; }
+.statistics-metric-compact { -fx-padding: 11 12; -fx-spacing: 9; }
+.statistics-metric-compact .dashboard-metric-value { -fx-font-size: 16px; }
+.statistics-metric-compact .muted { -fx-font-size: 12px; }
+.statistics-comparison-row .statistics-caption { -fx-font-size: 11px; }
+
+/* 156: category editor uses the shared compact modal. */
+.category-editor-dialog .button.category-editor-swatch { -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22; -fx-padding: 0; -fx-background-radius: 99; -fx-border-radius: 99; }
+.category-editor-dialog .button.category-editor-icon { -fx-min-height: 34; -fx-pref-height: 34; -fx-max-height: 34; -fx-padding: 3; }
+.category-editor-dialog .category-editor-picker { -fx-background-radius: 99; -fx-border-radius: 99; -fx-min-height: 32; }
+.category-editor-dialog .task-search-box > .task-search-input { -fx-padding: 4 10 4 32; }

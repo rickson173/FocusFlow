@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.stage.Stage;
 import javafx.scene.Scene;
+import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.geometry.*;
@@ -19,6 +20,13 @@ public final class Main extends Application {
     private final Confetti confetti = new Confetti();
     private final VBox content = new VBox(18);
     private final Map<String, Button> navigation = new LinkedHashMap<>();
+    private Label sidebarSubtitle;
+    private Label sidebarLocalMode;
+    private void refreshSidebarLanguage() {
+        navigation.forEach((key, button) -> button.setText(tr(key)));
+        if (sidebarSubtitle != null) sidebarSubtitle.setText(updateText("SEU TEMPO, SEU RITMO", "YOUR TIME, YOUR PACE"));
+        if (sidebarLocalMode != null) sidebarLocalMode.setText(updateText("●  Modo local", "●  Local mode"));
+    }
     private final PageTransitions pageTransitions = new PageTransitions();
     private final Region navIndicator = new Region();
     private TranslateTransition navSlide;
@@ -37,7 +45,7 @@ public final class Main extends Application {
     private final FloatingClock floatingClock = new FloatingClock();
     private final DesktopToast desktopToast = new DesktopToast();
     private final SlimePet slimePet = new SlimePet();
-    private final AnimatedBrandClock brandClock = new AnimatedBrandClock();
+    private AnimatedWordmark animatedWordmark;
     private final SnowEffect snowEffect = new SnowEffect();
     private final FireEffect fireEffect = new FireEffect();
     private final CosmicEffect cosmicEffect = new CosmicEffect();
@@ -100,7 +108,7 @@ public final class Main extends Application {
     private final GoalStore goalStore = new GoalStore();
     private final List<GoalStore.Goal> goals = new ArrayList<>();
     private boolean goalsWritable = true;
-    private boolean showArchived;
+    private boolean showArchived, showAllGoals;
     private String goalSearch = "";
     private final TaskStore taskStore = new TaskStore();
     private final List<TaskStore.Task> tasks = new ArrayList<>();
@@ -210,7 +218,7 @@ public final class Main extends Application {
         language.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> ModernDialog.localizeClose(dialog,b.intValue()==1));
         boolean saved = DialogMotion.show(dialog).orElse(cancel)==save;
         if (saved && fromDebug) {
-            navigation.forEach((key, button) -> button.setText(tr(key)));
+            refreshSidebarLanguage();
             refreshFocusLanguage();
             showPage(currentPage);
         }
@@ -313,7 +321,7 @@ public final class Main extends Application {
             if (javafx.stage.Window.getWindows().stream().anyMatch(w -> w != window && w.isShowing() && w.isFocused())) return;
             try {
                 double scroll = workspaceScroll == null ? 0 : workspaceScroll.getVvalue();
-                navigation.forEach((key, button) -> button.setText(tr(key)));
+                refreshSidebarLanguage();
                 refreshFocusLanguage();
                 showPage(currentPage);
                 if (workspaceScroll != null) workspaceScroll.setVvalue(scroll);
@@ -436,13 +444,10 @@ public final class Main extends Application {
 
     private VBox sidebar() {
         VBox side = new VBox(9); side.getStyleClass().add("sidebar"); side.setPrefWidth(215); side.setPadding(new Insets(24, 14, 18, 14));
-        Label brand = label("FocusFlow", "brand"); Label subtitle = label(tr("SEU TEMPO, SEU RITMO"), "eyebrow");
-        var logo = new StackPane(); logo.getStyleClass().add("brand-mark");
-        logo.setMinSize(34,34); logo.setPrefSize(34,34); logo.setMaxSize(34,34);
-        logo.getChildren().add(brandClock.node());
-        brandClock.attach(window);
-        HBox branding = new HBox(9, logo, brand); branding.setAlignment(Pos.CENTER_LEFT);
-        side.getChildren().addAll(branding, subtitle, new Separator());
+        Label subtitle = sidebarSubtitle = label(updateText("SEU TEMPO, SEU RITMO", "YOUR TIME, YOUR PACE"), "eyebrow");
+        if (animatedWordmark != null) animatedWordmark.close();
+        animatedWordmark = new AnimatedWordmark(window, subtitle);
+        side.getChildren().addAll(animatedWordmark.node(), new Separator());
         String[] names = {"Dashboard", "Focus", "Objetivos", "Tarefas", "Categorias", "Histórico", "Configurações"};
         int[] icons = {0, 3, 2, 1, 6, 4, 5};
         VBox navList = new VBox(9);
@@ -463,7 +468,8 @@ public final class Main extends Application {
         }
         side.getChildren().add(navStack);
         Region spacer = new Region(); petSidebarSpace=spacer; VBox.setVgrow(spacer, Priority.ALWAYS);
-        side.getChildren().addAll(spacer, label("●  Modo local", "online"), label("v"+GitHubUpdates.displayVersion()+" · Desktop", "muted")); return side;
+        sidebarLocalMode = label(updateText("●  Modo local", "●  Local mode"), "online");
+        side.getChildren().addAll(spacer, sidebarLocalMode, label("v"+GitHubUpdates.displayVersion()+" · Desktop", "muted")); return side;
     }
 
     private Region sidebarIcon(int index) {
@@ -512,6 +518,7 @@ public final class Main extends Application {
     private void renderPage(String requested) {
         String name = requested.equals(PLANNING) ? "Tarefas" : requested;
         categoryManagerRefresh=null;
+        directSettingsBody=null;
         currentPage = name;
         content.setSpacing(12);
         content.setPadding(new Insets(20));
@@ -549,18 +556,15 @@ public final class Main extends Application {
 
     private boolean dashboardDetailed;
     private void dashboard() {
-        var title=label("Dashboard", "heading");
-        var date=label(LocalDate.now().format(DateTimeFormatter.ofPattern(isEnglishUi()?"EEEE, MMMM d":"EEEE, d 'de' MMMM",uiLocale())),"muted");
-        VBox heading=new VBox(3,date); HBox.setHgrow(heading,Priority.ALWAYS);
-        Button begin=new Button(tr("Abrir Focus"),settingsGlyph("focus","#ffffff"));
-        begin.getStyleClass().add("primary"); begin.setOnAction(e->showPage("Focus"));
-        HBox header=new HBox(12,heading,begin); header.setAlignment(Pos.CENTER_LEFT);
-        var overview=new Button(tr("Visão geral")); var details=new Button(tr("Estatísticas"));
+        var overview=new Button(tr("Visão geral"),dashboardGlyph("template-grid",18));
+        var details=new Button(tr("Estatísticas"),dashboardGlyph("dashboard-stats",18));
+        overview.setGraphicTextGap(9); details.setGraphicTextGap(9);
+        overview.getGraphic().getStyleClass().add("dashboard-tab-icon"); details.getGraphic().getStyleClass().add("dashboard-tab-icon");
         overview.getStyleClass().addAll("dashboard-tab",dashboardDetailed?"secondary":"primary");
         details.getStyleClass().addAll("dashboard-tab",dashboardDetailed?"primary":"secondary");
         overview.setOnAction(e->switchDashboard(false)); details.setOnAction(e->switchDashboard(true));
         HBox tabs=new HBox(8,overview,details);
-        content.getChildren().addAll(header,tabs);
+        content.getChildren().add(tabs);
         if (!sessionsWritable || !goalsWritable || !tasksWritable)
             content.getChildren().add(label("Alguns dados estão indisponíveis. Os arquivos originais foram preservados.", "task-overdue"));
         if(dashboardDetailed) dashboardAnalytics(); else dashboardOverview();
@@ -571,12 +575,24 @@ public final class Main extends Application {
         showPage("Dashboard");
         if(workspaceScroll!=null)workspaceScroll.setVvalue(0);
     }
+    private StackPane dashboardGlyph(String kind,double size) {
+        var glyph=settingsGlyph(kind,effectiveAccent());
+        glyph.getStyleClass().add("dashboard-readable-glyph");
+        glyph.setStrokeWidth(2.1);
+        double scale=size/Math.max(1,Math.max(glyph.getLayoutBounds().getWidth(),glyph.getLayoutBounds().getHeight()));
+        glyph.setScaleX(scale);glyph.setScaleY(scale);
+        var icon=new StackPane(glyph);icon.setMinSize(size+2,size+2);icon.setPrefSize(size+2,size+2);icon.setMaxSize(size+2,size+2);
+        icon.setMouseTransparent(true);return icon;
+    }
     private HBox dashboardSectionHeader(String name,String kind,String color,String action,Runnable onAction) {
+        var button=new Button(action,dashboardGlyph("arrow-right",12));button.setContentDisplay(ContentDisplay.RIGHT);button.setGraphicTextGap(5);button.getStyleClass().addAll("dashboard-link","dashboard-view-all");button.setOnAction(e->onAction.run());
+        return dashboardSectionHeader(name,kind,color,button);
+    }
+    private HBox dashboardSectionHeader(String name,String kind,String color,Node trailing) {
         var tile=new StackPane(settingsGlyph(kind,color)); tile.setMinSize(34,34);tile.setPrefSize(34,34);tile.setMaxSize(34,34);
         tile.setStyle("-fx-background-color: "+color+"20; -fx-background-radius: 9;");
         var title=label(tr(name),"section-title"); HBox.setHgrow(title,Priority.ALWAYS);title.setMaxWidth(Double.MAX_VALUE);
-        var button=new Button(tr(action));button.getStyleClass().add("dashboard-link");button.setOnAction(e->onAction.run());
-        var row=new HBox(10,tile,title,button);row.setAlignment(Pos.CENTER_LEFT);return row;
+        var row=new HBox(10,tile,title,trailing);row.setAlignment(Pos.CENTER_LEFT);return row;
     }
     private void dashboardOverview() {
         var today=LocalDate.now();var zone=ZoneId.systemDefault();
@@ -584,21 +600,18 @@ public final class Main extends Application {
         Label count=sessionsWritable?DashboardMotion.counter(daily.count(),Long::toString):new Label("—");
         Label minutes=sessionsWritable?DashboardMotion.counter(daily.minutes(),this::formatMinutes):new Label("—");
         Label streak=sessionsWritable?DashboardMotion.counter(StatisticsMetrics.streak(sessions,today,zone),n->n+tr(n==1?" dia":" dias")):new Label("—");
-        FlowPane cards=dashboardResponsiveRow(3,570,dashboardMetric(tr("Pomodoros hoje"),count,"focus","#a78bfa"),dashboardMetric(tr("Foco hoje"),minutes,"clock","#38bdf8"),dashboardMetric(tr("Sequência atual"),streak,"flame","#fb923c"));
+        GridPane cards=dashboardMetricRow(dashboardMetric(tr("Pomodoros hoje"),count,"focus","#a78bfa",true),dashboardMetric(tr("Foco hoje"),minutes,"clock","#38bdf8",true),dashboardMetric(tr("Sequência atual"),streak,"flame","#fb923c",true));
         for(var card:cards.getChildren()) {if(card instanceof Region r)r.setMinWidth(0);DashboardMotion.reveal(card,180);}
         Tooltip.install(streak,new Tooltip(tr("Dias consecutivos com sessões concluídas, até hoje ou ontem.")));
         content.getChildren().add(cards);
-        if(sessionsWritable && sessions.isEmpty()) {
-            content.getChildren().add(dashboardEmpty(tr("Seu primeiro pomodoro aparecerá aqui."),"focus"));
-        }
         VBox active=dashboardQuickPanel();
-        active.getChildren().add(dashboardSectionHeader(tr("Metas ativas"),"target","#a78bfa","Ver todas",()->{showArchived=false;goalSearch="";showPage("Objetivos");}));
-        Tooltip.install(active.getChildren().get(0),new Tooltip(tr("Progresso geral das metas atuais: ")+weeklyMetric.getText()));
         var currentGoals=goals.stream().filter(g->!g.archived()).toList();
+        active.getChildren().add(dashboardSectionHeader(tr("Metas ativas"),"target","#a78bfa",dashboardViewAll(currentGoals.size(),5),()->{showArchived=false;showAllGoals=false;goalSearch="";showPage("Objetivos");}));
+        Tooltip.install(active.getChildren().get(0),new Tooltip(tr("Progresso geral das metas atuais: ")+weeklyMetric.getText()));
         if(!goalsWritable)active.getChildren().add(label(tr("Objetivos indisponíveis."),"muted"));
         else if(currentGoals.isEmpty()) {
             ((HBox)active.getChildren().get(0)).getChildren().remove(2);
-            Button add=new Button(tr("Criar objetivo"));add.getStyleClass().addAll("secondary","dashboard-quick-action");add.setOnAction(e->{showArchived=false;goalSearch="";showPage("Objetivos");editGoal(null);});active.getChildren().add(add);
+            Button add=new Button(tr("Criar objetivo"));add.getStyleClass().addAll("secondary","dashboard-quick-action");add.setOnAction(e->{showArchived=false;showAllGoals=false;goalSearch="";showPage("Objetivos");editGoal(null);});active.getChildren().add(add);
         } else {
             for(var g:currentGoals.stream().limit(5).toList()) {
                 var revision=g.at(today); VBox info=new VBox(5);info.setMinWidth(0);HBox.setHgrow(info,Priority.ALWAYS);
@@ -618,18 +631,20 @@ public final class Main extends Application {
                 }
                 long linked=tasks.stream().filter(t->g.id().equals(t.goalId())).count();
                 long completed=tasks.stream().filter(t->g.id().equals(t.goalId())&&t.done()).count();
-                info.getChildren().add(label(categoryName(g.category())+" · "+(tasksWritable?completed+" / "+linked+" "+tr("tarefas concluídas"):tr("Tarefas indisponíveis.")),"muted"));
-                var row=new HBox(10,dashboardQuickIcon(g.category()),info);row.setAlignment(Pos.CENTER_LEFT);row.getStyleClass().add("dashboard-quick-row");
-                Button details=new Button(tr("Ver detalhes")); details.getStyleClass().add("secondary"); details.setOnAction(e->showGoalDetails(g.id()));
-                Button focus=new Button(tr("Abrir foco")); focus.getStyleClass().add("primary"); focus.setDisable(locked()||resting||!sessionsWritable); focus.setOnAction(e->openGoalFocus(g.id()));
-                FlowPane actions=new FlowPane(8,6,details,focus);
-                info.getChildren().add(actions); active.getChildren().add(row);
+                var metadata=label(categoryName(g.category())+" · "+(tasksWritable?completed+"/"+linked+" "+tr("tarefas concluídas"):tr("Tarefas indisponíveis.")),"muted");
+                metadata.getStyleClass().add("dashboard-goal-meta");metadata.setMinWidth(0);metadata.setMaxWidth(Double.MAX_VALUE);metadata.setWrapText(false);
+                Tooltip.install(metadata,new Tooltip(metadata.getText()));HBox.setHgrow(metadata,Priority.ALWAYS);
+                var row=new HBox(10,dashboardQuickIcon(g.category()),info);row.setAlignment(Pos.TOP_LEFT);row.getStyleClass().add("dashboard-quick-row");
+                Button details=new Button(tr("Ver detalhes"),dashboardGlyph("eye",12)); details.getStyleClass().add("dashboard-inline-action"); details.setOnAction(e->showGoalDetails(g.id()));
+                Button focus=new Button(tr("Abrir foco"),dashboardGlyph("play-circle",13)); focus.getStyleClass().addAll("dashboard-inline-action","dashboard-inline-focus"); focus.setDisable(locked()||resting||!sessionsWritable); focus.setOnAction(e->openGoalFocus(g.id()));
+                HBox actions=new HBox(6,details,focus);actions.setAlignment(Pos.CENTER_RIGHT);actions.setMinWidth(Region.USE_PREF_SIZE);
+                HBox footer=new HBox(8,metadata,actions);footer.setAlignment(Pos.CENTER_LEFT);footer.setMinWidth(0);
+                info.getChildren().add(footer); active.getChildren().add(row);
             }
-            if(currentGoals.size()>5)active.getChildren().add(label("+ "+(currentGoals.size()-5)+tr(" outras metas"),"muted"));
         }
         VBox upcoming=dashboardQuickPanel();
-        upcoming.getChildren().add(dashboardSectionHeader(tr("Próximas tarefas"),"task","#38bdf8","Ver todas",()->{taskSearch="";taskFilter="Pendentes";selectedTaskDate=null;showPage("Tarefas");}));
         var pending=tasks.stream().filter(t->!t.done()).sorted(Comparator.comparing(TaskStore.Task::due,Comparator.nullsLast(Comparator.naturalOrder())).thenComparingInt(t->switch(t.priority()){case ALTA -> 0;case NORMAL -> 1;case BAIXA -> 2;})).toList();
+        upcoming.getChildren().add(dashboardSectionHeader(tr("Próximas tarefas"),"task","#38bdf8",dashboardViewAll(pending.size(),3),()->{taskSearch="";taskFilter="Pendentes";selectedTaskDate=null;showPage("Tarefas");}));
         if(!tasksWritable)upcoming.getChildren().add(label(tr("Tarefas indisponíveis."),"muted"));
         else if(pending.isEmpty()) {
             ((HBox)upcoming.getChildren().get(0)).getChildren().remove(2);
@@ -641,39 +656,26 @@ public final class Main extends Application {
                 var name=dashboardQuickTitle(t.title());
                 var priority=new Region();priority.setMinSize(7,7);priority.setPrefSize(7,7);priority.setMaxSize(7,7);
                 priority.getStyleClass().addAll("dashboard-priority-dot","dashboard-priority-"+t.priority().name().toLowerCase(Locale.ROOT));
-                Tooltip.install(priority,new Tooltip(tr("Prioridade: ")+tr(t.priority().name())));
-                var deadline=label(tr(when),"muted");deadline.setWrapText(false);deadline.getStyleClass().add("dashboard-deadline");
+                Tooltip.install(priority,new Tooltip(tr("Prioridade: ")+priorityCaption(t.priority().name())));
+                var deadline=label(tr(when),"muted");deadline.setWrapText(false);deadline.getStyleClass().add("dashboard-deadline");deadline.setGraphic(dashboardGlyph("active-days",12));deadline.setGraphicTextGap(4);
                 if(late)deadline.getStyleClass().add("dashboard-deadline-late");else if(isToday)deadline.getStyleClass().add("dashboard-deadline-today");else if(today.plusDays(1).equals(due))deadline.getStyleClass().add("dashboard-deadline-next");
                 if(due!=null)Tooltip.install(deadline,new Tooltip(due.format(DateTimeFormatter.ofPattern(isEnglishUi()?"MM/dd/yyyy":"dd/MM/yyyy",uiLocale()))));
                 var row=new HBox(9,dashboardQuickIcon(t.category()),priority,name,deadline);row.setAlignment(Pos.CENTER_LEFT);row.getStyleClass().add("dashboard-quick-row");upcoming.getChildren().add(row);
             }
-            if(pending.size()>3)upcoming.getChildren().add(label("+ "+(pending.size()-3)+tr(" outras tarefas"),"muted"));
         }
         content.getChildren().addAll(active,upcoming);DashboardMotion.reveal(active,180);DashboardMotion.reveal(upcoming,180);
         if(sessionsWritable){var calendar=consistencyCalendar(today.getYear(),today,zone);content.getChildren().add(calendar);DashboardMotion.reveal(calendar,280);}
     }
 
-    // Keep the existing nodes attached while resizing, so pending viewport animations survive.
-    private FlowPane dashboardResponsiveRow(int columns, double breakpoint, Region... cards) {
-        FlowPane row=new FlowPane(10,10); row.setAlignment(Pos.TOP_LEFT); row.setMinWidth(0);
-        row.setPrefWrapLength(breakpoint);
-        row.getChildren().addAll(cards);
-        java.util.function.DoubleConsumer resize=width->{
-            if(width<=0)return;
-            int count=width>=breakpoint?columns:1;
-            double size=Math.max(0,Math.floor((width-(count-1)*row.getHgap())/count));
-            for(Region card:cards){card.setMinWidth(0);card.setPrefWidth(size);card.setMaxWidth(size);}
-        };
-        resize.accept(breakpoint);
-        row.widthProperty().addListener((o,a,b)->resize.accept(b.doubleValue()));
-        return row;
-    }
     private HBox dashboardEmpty(String message,String kind) {
         var glyph=settingsGlyph(kind,preferences.light()?"#64748b":"#94a3b8");
         glyph.setScaleX(.72);glyph.setScaleY(.72);
         var text=label(tr(message),"muted");text.setMinWidth(0);HBox.setHgrow(text,Priority.ALWAYS);
         var row=new HBox(8,glyph,text);row.setAlignment(Pos.CENTER_LEFT);row.getStyleClass().add("dashboard-empty");
         return row;
+    }
+    private String dashboardViewAll(int total,int visible) {
+        return (total>visible?"+"+(total-visible)+" ":"")+tr("Ver todas");
     }
     private VBox dashboardQuickPanel() {
         VBox card=panel();card.getStyleClass().addAll("dashboard-section","dashboard-quick-panel");
@@ -715,39 +717,42 @@ public final class Main extends Application {
         String selected=CategoryCatalog.ALL.equals(value)&&all?CategoryCatalog.ALL:categories.resolve(value);
         if(!c.getItems().contains(selected)&&!all)c.getItems().add(selected); // Preserve unknown IDs imported from older/other devices.
         c.setConverter(new javafx.util.StringConverter<String>(){public String toString(String v){return v==null?"":categoryName(v);}public String fromString(String v){return c.getValue();}});
-        c.setValue(c.getItems().contains(selected)?selected:all?CategoryCatalog.ALL:CategoryCatalog.NONE);c.setMaxWidth(Double.MAX_VALUE);return c;
+        c.setValue(c.getItems().contains(selected)?selected:all?CategoryCatalog.ALL:CategoryCatalog.NONE);c.setMaxWidth(Double.MAX_VALUE);
+        iconChoices(c, this::categoryChoiceGraphic, this::categoryName);return c;
     }
     private boolean matchesCategory(String filter,String id){return filter==null||CategoryCatalog.ALL.equals(filter)||Objects.equals(categories.resolve(filter),categories.resolve(id));}
     private void categoriesPage(){
-        TextField search=new TextField(categorySearch);search.setPromptText(tr("Buscar categoria..."));HBox.setHgrow(search,Priority.ALWAYS);
+        TextField search=new TextField(categorySearch);search.setPromptText(tr("Buscar categoria..."));search.setMinWidth(0);
+        StackPane searchBox=new StackPane(search);searchBox.getStyleClass().add("task-search-box");HBox.setHgrow(searchBox,Priority.ALWAYS);
+        search.getStyleClass().add("task-search-input");var magnifier=filterGlyph("search",preferences.light()?"#64748b":"#94a3b8");magnifier.setMouseTransparent(true);StackPane.setAlignment(magnifier,Pos.CENTER_LEFT);StackPane.setMargin(magnifier,new Insets(0,0,0,11));searchBox.getChildren().add(magnifier);
         Button add=new Button(tr("+ Nova categoria"));add.getStyleClass().add("primary");add.setDisable(!categories.writable());
-        Button taskModels=new Button(tr("Modelos de tarefas"));taskModels.getStyleClass().add("secondary");taskModels.setDisable(!tasksWritable);taskModels.setOnAction(e->showTemplates(false));
-        Button goalModels=new Button(tr("Modelos de objetivos"));goalModels.getStyleClass().add("secondary");goalModels.setDisable(!goalsWritable);goalModels.setOnAction(e->showTemplates(true));
-        HBox toolbar=new HBox(10,search,add);toolbar.setAlignment(Pos.CENTER_LEFT);toolbar.getStyleClass().add("planning-toolbar");
-        FlowPane models=new FlowPane(8,8,taskModels,goalModels);
-        FlowPane grid=new FlowPane(12,12);grid.setPadding(new Insets(3));grid.prefWrapLengthProperty().bind(content.widthProperty().subtract(62));
+        HBox toolbar=new HBox(10,searchBox,add);toolbar.setAlignment(Pos.CENTER_LEFT);toolbar.getStyleClass().add("planning-toolbar");
+        GridPane grid=new GridPane();grid.setHgap(10);grid.setVgap(10);grid.setMinWidth(0);grid.setMaxWidth(Double.MAX_VALUE);
+        java.util.function.DoubleFunction<Integer> columns=w->w>=1200?4:w>=900?3:w>=460?2:1;
+        int[] columnCount={columns.apply(content.getWidth()>0?content.getWidth():700)};
         Runnable render=()->{
-            grid.getChildren().clear();String q=normalizeModel(search.getText());
+            grid.getChildren().clear();grid.getColumnConstraints().clear();String q=normalizeModel(search.getText());
+            int cols=columnCount[0],index=0;
+            for(int i=0;i<cols;i++){ColumnConstraints col=new ColumnConstraints();col.setPercentWidth(100.0/cols);col.setHgrow(Priority.ALWAYS);col.setFillWidth(true);grid.getColumnConstraints().add(col);}
             for(var c:categories.all()){
                 if(!normalizeModel(categoryName(c.id())).contains(q))continue;
-                VBox card=panel();card.setPadding(new Insets(14));card.setPrefWidth(305);card.setMinHeight(155);
-                Button edit=new Button(tr("Editar"));edit.getStyleClass().add("secondary");edit.setDisable(!categories.writable());
-                Button remove=new Button(tr("Excluir"));remove.getStyleClass().add("secondary");remove.setDisable(!categories.writable());
-                Region space=new Region();HBox.setHgrow(space,Priority.ALWAYS);HBox header=new HBox(6,categoryIcon(c.id()),space,edit,remove);header.setAlignment(Pos.CENTER_LEFT);
-                long tc=tasks.stream().filter(t->matchesCategory(c.id(),t.category())).count(),gc=goals.stream().filter(g->matchesCategory(c.id(),g.category())).count();
-                Label title=label(categoryName(c.id()),"section-title");title.setWrapText(true);
-                Label detail=label(tc+" "+tr("tarefas")+" · "+gc+" "+tr("objetivos"),"muted");
-                Button tm=new Button(tr("Modelos de tarefas"));tm.getStyleClass().add("secondary");tm.setDisable(!tasksWritable);tm.setOnAction(e->showTemplates(false,c.id()));
-                Button gm=new Button(tr("Modelos de objetivos"));gm.getStyleClass().add("secondary");gm.setDisable(!goalsWritable);gm.setOnAction(e->showTemplates(true,c.id()));
+                VBox card=panel();card.setPadding(new Insets(10,12,10,12));card.setMinWidth(0);card.setMaxWidth(Double.MAX_VALUE);
+                Label title=label(categoryName(c.id()),"section-title");title.setWrapText(true);title.setMinWidth(0);title.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(title,Priority.ALWAYS);
+                Button more=new Button();more.setGraphic(actionGlyph("ellipsis",preferences.light()?"#475569":"#b8bdca"));more.getStyleClass().addAll("secondary","task-card-action");more.setAccessibleText(tr("Editar")+" / "+tr("Excluir"));more.setTooltip(new Tooltip(more.getAccessibleText()));more.setDisable(!categories.writable());
+                MenuItem edit=new MenuItem(tr("Editar"),filterGlyph("edit",effectiveAccent()));edit.setDisable(!categories.writable());
+                MenuItem remove=new MenuItem(tr("Excluir"),filterGlyph("trash",filterColor("ALTA")));remove.getStyleClass().add("task-delete-item");remove.setDisable(!categories.writable());
                 edit.setOnAction(e->{editCategory(root.getScene().getWindow(),c);refreshCategoryFilters();});
-                remove.setOnAction(e->{deleteCategory(root.getScene().getWindow(),c,tc,gc);refreshCategoryFilters();});
-                card.getChildren().addAll(header,title,detail,new FlowPane(6,6,tm,gm));grid.getChildren().add(card);
+                remove.setOnAction(e->{long tc=tasks.stream().filter(t->matchesCategory(c.id(),t.category())).count(),gc=goals.stream().filter(g->matchesCategory(c.id(),g.category())).count();deleteCategory(root.getScene().getWindow(),c,tc,gc);refreshCategoryFilters();});
+                ContextMenu menu=new ContextMenu(edit,remove);menu.getStyleClass().add("task-card-menu");more.setOnAction(e->{if(menu.isShowing())menu.hide();else menu.show(more,javafx.geometry.Side.BOTTOM,0,4);});
+                HBox header=new HBox(10,categoryIcon(c.id()),title,more);header.setAlignment(Pos.CENTER_LEFT);header.setMinWidth(0);
+                card.getChildren().add(header);grid.add(card,index%cols,index/cols);index++;
             }
-            if(grid.getChildren().isEmpty())grid.getChildren().add(label(tr("Nenhuma categoria encontrada."),"muted"));
+            if(index==0)grid.add(label(tr("Nenhuma categoria encontrada."),"muted"),0,0,cols,1);
         };
+        grid.widthProperty().addListener((o,a,b)->{if(b.doubleValue()<=0)return;int cols=columns.apply(b.doubleValue());if(cols!=columnCount[0]){columnCount[0]=cols;render.run();}});
         add.setOnAction(e->{editCategory(root.getScene().getWindow(),null);refreshCategoryFilters();});
         search.textProperty().addListener((o,a,b)->{categorySearch=b;render.run();});
-        content.getChildren().addAll(toolbar,models);
+        content.getChildren().add(toolbar);
         if(!categories.writable())content.getChildren().add(label(tr("O catálogo de categorias está protegido contra alterações."),"task-overdue"));
         content.getChildren().addAll(grid,label(tr("As definições das categorias são locais neste computador."),"muted"));
         categoryManagerRefresh=render;render.run();
@@ -762,35 +767,47 @@ public final class Main extends Application {
     private void editCategory(javafx.stage.Window owner,CategoryCatalog.Entry existing){
         Dialog<ButtonType> dialog=new Dialog<>();dialog.initOwner(owner);dialog.setTitle(tr(existing==null?"Nova categoria":"Editar categoria"));DialogPane pane=dialog.getDialogPane();
         ButtonType save=new ButtonType(tr("Salvar categoria"),ButtonBar.ButtonData.OK_DONE);pane.getButtonTypes().addAll(save,ButtonType.CANCEL);
+        styleEditorButtons(dialog,pane,save);pane.getStyleClass().addAll("task-editor-dialog","category-editor-dialog");
+        for(ButtonType type:List.of(save,ButtonType.CANCEL)){Button action=(Button)pane.lookupButton(type);action.setMinWidth(Region.USE_PREF_SIZE);ButtonBar.setButtonUniformSize(action,false);}
         TextField name=new TextField(existing==null?"":categoryName(existing.id()));name.setPromptText(tr("Nome da categoria"));
         String[] icon={existing==null?"star":existing.icon()};String[] chosen={existing==null?effectiveAccent():existing.color()};
         if(!chosen[0].matches("#[0-9a-fA-F]{6}"))chosen[0]="#a78bfa";
-        StackPane preview=new StackPane();preview.setMinSize(58,58);preview.setPrefSize(58,58);preview.setMaxSize(58,58);
-        Label previewName=label(name.getText(),"section-title");previewName.textProperty().bind(name.textProperty());
-        FlowPane colors=new FlowPane(7,7),icons=new FlowPane(6,6);icons.setPadding(new Insets(4));icons.setPrefWrapLength(555);
-        TextField query=new TextField();query.setPromptText(tr("Buscar ícone..."));Label count=label("","muted"),error=label("","task-overdue");
+        StackPane preview=new StackPane();preview.setMinSize(48,48);preview.setPrefSize(48,48);preview.setMaxSize(48,48);
+        FlowPane colors=new FlowPane(5,5),icons=new FlowPane(4,4);icons.setPadding(new Insets(4));icons.setPrefWrapLength(490);
+        TextField query=new TextField();query.setPromptText(tr("Buscar ícone..."));Label error=label("","task-overdue");error.setWrapText(true);error.visibleProperty().bind(error.textProperty().isNotEmpty());error.managedProperty().bind(error.visibleProperty());
         String[] palette={"#a78bfa","#60a5fa","#38bdf8","#2dd4bf","#4ade80","#a3e635","#facc15","#fb923c","#f87171","#f472b6","#94a3b8","#e2e8f0","#6366f1","#ec4899","#0d9488","#f59e0b"};
         ColorPicker picker=new ColorPicker(javafx.scene.paint.Color.web(chosen[0]));picker.setMaxWidth(Double.MAX_VALUE);
-        Runnable refreshPreview=()->{preview.getChildren().setAll(categoryIconGraphic(icon[0],chosen[0],58));};
+        Runnable refreshPreview=()->{preview.getChildren().setAll(categoryIconGraphic(icon[0],chosen[0],48));};
         Runnable renderIcons=()->{
-            icons.getChildren().clear();String q=normalizeModel(query.getText());int n=0;
+            icons.getChildren().clear();String q=normalizeModel(query.getText());
             for(var item:CategoryIcons.all()){
                 if(!normalizeModel(item.name(isEnglishUi())+" "+item.portuguese()+" "+item.id().replace('_',' ')).contains(q))continue;
                 Button button=new Button();button.setGraphic(CategoryIcons.graphic(item.id(),item.id().equals(icon[0])?chosen[0]:"#94a3b8",19));button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-                button.setMinSize(43,43);button.setPrefSize(43,43);button.setMaxSize(43,43);button.getStyleClass().add("secondary");
+                button.setMinSize(34,34);button.setPrefSize(34,34);button.setMaxSize(34,34);button.getStyleClass().addAll("secondary","category-editor-icon");
                 if(item.id().equals(icon[0]))button.setStyle("-fx-border-color: "+chosen[0]+"; -fx-border-radius: 8; -fx-background-color: "+chosen[0]+"22;");
                 button.setAccessibleText(item.name(isEnglishUi()));button.setTooltip(new Tooltip(item.name(isEnglishUi())));
                 button.setOnAction(e->{icon[0]=item.id();refreshPreview.run();for(var node:icons.getChildren())if(node instanceof Button b){boolean selected=b==button;b.setStyle(selected?"-fx-border-color: "+chosen[0]+"; -fx-border-radius: 8; -fx-background-color: "+chosen[0]+"22;":"");b.setGraphic(CategoryIcons.graphic((String)b.getUserData(),selected?chosen[0]:"#94a3b8",19));}});
-                button.setUserData(item.id());icons.getChildren().add(button);n++;
-            }count.setText(n+" / "+CategoryIcons.all().size()+" "+tr("ícones"));
+                button.setUserData(item.id());icons.getChildren().add(button);
+            }
         };
-        for(String c:palette){Button b=new Button();b.setMinSize(27,27);b.setPrefSize(27,27);b.setMaxSize(27,27);b.setStyle("-fx-background-color: "+c+"; -fx-background-radius: 14; -fx-padding: 0;");b.setAccessibleText(c);b.setTooltip(new Tooltip(c));b.setOnAction(e->{chosen[0]=c;picker.setValue(javafx.scene.paint.Color.web(c));refreshPreview.run();renderIcons.run();});colors.getChildren().add(b);}
+        for(String c:palette){Button b=new Button();b.setMinSize(22,22);b.setPrefSize(22,22);b.setMaxSize(22,22);b.getStyleClass().add("category-editor-swatch");b.setStyle("-fx-background-color: "+c+"; -fx-background-radius: 99; -fx-padding: 0;");b.setAccessibleText(c);b.setTooltip(new Tooltip(c));b.setOnAction(e->{chosen[0]=c;picker.setValue(javafx.scene.paint.Color.web(c));refreshPreview.run();renderIcons.run();});colors.getChildren().add(b);}
         picker.setOnAction(e->{var c=picker.getValue();chosen[0]=String.format(Locale.ROOT,"#%02x%02x%02x",Math.round(c.getRed()*255),Math.round(c.getGreen()*255),Math.round(c.getBlue()*255));refreshPreview.run();renderIcons.run();});
         query.textProperty().addListener((o,a,b)->renderIcons.run());refreshPreview.run();renderIcons.run();
-        ScrollPane gallery=new ScrollPane(icons);gallery.setFitToWidth(true);gallery.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);gallery.setPrefViewportHeight(220);gallery.getStyleClass().add("workspace");
-        HBox previewRow=new HBox(12,preview,previewName);previewRow.setAlignment(Pos.CENTER_LEFT);
-        VBox fields=new VBox(9,previewRow,label(tr("Nome da categoria"),"section-title"),name,label(tr("Cor da categoria"),"section-title"),colors,picker,label(tr("Escolher ícone"),"section-title"),query,count,gallery,error);fields.setPadding(new Insets(12));fields.setPrefWidth(590);pane.setContent(fields);
-        Button accept=(Button)pane.lookupButton(save);accept.addEventFilter(javafx.event.ActionEvent.ACTION,e->{
+        double width=Math.min(570,Math.max(260,owner.getWidth()-60));
+        ScrollPane gallery=new ScrollPane(icons);gallery.setFitToWidth(true);gallery.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);gallery.setPrefViewportHeight(150);gallery.setMinHeight(100);gallery.getStyleClass().add("task-editor-scroll");
+        VBox nameField=taskEditorField(tr("Nome da categoria"),name);HBox.setHgrow(nameField,Priority.ALWAYS);
+        HBox previewRow=new HBox(12,preview,nameField);previewRow.setAlignment(Pos.CENTER_LEFT);
+        picker.setPrefWidth(145);picker.setMaxWidth(145);picker.getStyleClass().add("category-editor-picker");
+        Label custom=label(updateText("Cor personalizada","Custom color"),"task-editor-label");Region colorSpace=new Region();HBox.setHgrow(colorSpace,Priority.ALWAYS);
+        HBox customRow=new HBox(8,custom,colorSpace,picker);customRow.setAlignment(Pos.CENTER_LEFT);
+        StackPane searchBox=new StackPane(query);searchBox.getStyleClass().add("task-search-box");query.getStyleClass().add("task-search-input");
+        var magnifier=filterGlyph("search",preferences.light()?"#64748b":"#94a3b8");magnifier.setMouseTransparent(true);StackPane.setAlignment(magnifier,Pos.CENTER_LEFT);StackPane.setMargin(magnifier,new Insets(0,0,0,11));searchBox.getChildren().add(magnifier);searchBox.setMaxWidth(210);HBox.setHgrow(searchBox,Priority.ALWAYS);
+        Region space=new Region();HBox.setHgrow(space,Priority.ALWAYS);HBox iconHeader=new HBox(8,label(tr("Escolher ícone"),"task-editor-section-title"),space,searchBox);iconHeader.setAlignment(Pos.CENTER_LEFT);
+        VBox fields=new VBox(12,taskEditorSection(updateText("Informações","Information"),previewRow),taskEditorSection(tr("Cor da categoria"),colors,customRow),iconHeader,gallery,error);fields.getStyleClass().add("task-editor-fields");fields.setMinWidth(0);fields.setPrefWidth(width-18);
+        ScrollPane outer=new ScrollPane(fields);outer.setFitToWidth(true);outer.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);outer.setPrefViewportWidth(width);outer.setPrefViewportHeight(Math.min(400,Math.max(140,owner.getHeight()-160)));outer.getStyleClass().add("task-editor-scroll");
+        pane.setMinWidth(0);pane.setPrefWidth(width+24);pane.setMaxWidth(width+24);pane.setContent(outer);
+        Button accept=(Button)pane.lookupButton(save);accept.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(()->name.getText().isBlank()||name.getText().strip().length()>80,name.textProperty()));neutralSaveButton(accept);
+        accept.addEventFilter(javafx.event.ActionEvent.ACTION,e->{
             String typed=name.getText().strip();if(typed.isBlank()||typed.length()>80){error.setText(tr("Informe um nome de 1 a 80 caracteres."));e.consume();return;}
             if(typed.equalsIgnoreCase(tr(CategoryCatalog.NONE))||typed.equalsIgnoreCase(tr("Todas as categorias"))||categories.all().stream().anyMatch(c->(existing==null||!c.id().equals(existing.id()))&&(categoryName(c.id()).equalsIgnoreCase(typed)||c.name().equalsIgnoreCase(typed)))){error.setText(tr("Este nome de categoria já está em uso."));e.consume();return;}
             try{String stored=existing!=null&&typed.equals(categoryName(existing.id()))?existing.name():typed;categories.put(existing==null?null:existing.id(),stored,icon[0],chosen[0]);}
@@ -894,28 +911,28 @@ public final class Main extends Application {
 
     private void goalsPage() {
         if (!goalsWritable) content.getChildren().add(label(tr("Não foi possível ler os objetivos. O arquivo original foi preservado; edição desativada."), "muted"));
-        HBox actions = new HBox(10); actions.setAlignment(Pos.CENTER_LEFT);
-        TextField search = new TextField(goalSearch); search.setPromptText(tr("Buscar objetivo...")); HBox.setHgrow(search, Priority.ALWAYS);
-        CheckBox archived = new CheckBox(tr("Arquivados")); archived.setSelected(showArchived);
-        Button add = new Button(tr("+ Novo objetivo")); add.getStyleClass().add("primary"); add.setDisable(!goalsWritable);
-        add.setOnAction(e -> editGoal(null));
-        actions.getStyleClass().add("planning-toolbar"); actions.getChildren().addAll(search, archived, add);
-        ComboBox<String> categoryFilter=categoryChoices(true,goalCategoryFilter);goalCategoryFilter=categoryFilter.getValue();
-        VBox list = new VBox(12);
+        TextField search = new TextField(goalSearch); search.setPromptText(tr("Buscar objetivo..."));
+        StackPane searchBox=new StackPane(search); searchBox.getStyleClass().add("task-search-box"); HBox.setHgrow(searchBox,Priority.ALWAYS);
+        search.getStyleClass().add("task-search-input"); var magnifier=filterGlyph("search",preferences.light()?"#64748b":"#94a3b8"); magnifier.setMouseTransparent(true); StackPane.setAlignment(magnifier,Pos.CENTER_LEFT); StackPane.setMargin(magnifier,new Insets(0,0,0,11)); searchBox.getChildren().add(magnifier);
+        Button add = new Button(tr("+ Novo objetivo")); add.getStyleClass().add("primary"); add.setDisable(!goalsWritable); add.setOnAction(e -> editGoal(null));
+        HBox actions=new HBox(10,searchBox,add); actions.setAlignment(Pos.CENTER_LEFT); actions.getStyleClass().add("planning-toolbar");
+        ComboBox<String> status=ModernInputs.combo(); status.getItems().setAll("Ativos","Arquivados","Todos"); status.setValue(showAllGoals?"Todos":showArchived?"Arquivados":"Ativos");
+        iconChoices(status,v->filterGlyph(switch(v){case "Ativos"->"target";case "Arquivados"->"folder";default->"template-grid";},switch(v){case "Ativos"->filterColor("Concluídas");case "Arquivados"->filterColor("Pendentes");default->effectiveAccent();}),v->(switch(v){case "Ativos"->updateText("Ativos","Active");case "Arquivados"->tr("Arquivados");default->updateText("Todos","All");})+"  "+goals.stream().filter(g->"Todos".equals(v)||g.archived()=="Arquivados".equals(v)).count());
+        ComboBox<String> categoryFilter=categoryChoices(true,goalCategoryFilter); goalCategoryFilter=categoryFilter.getValue();
+        status.setPrefWidth(170); categoryFilter.setPrefWidth(220); status.setMinWidth(0); categoryFilter.setMinWidth(0);
+        HBox filters=new HBox(8,status,categoryFilter); filters.setAlignment(Pos.CENTER_LEFT);
+        VBox list = new VBox(10);
         Runnable refresh = () -> renderGoals(list);
         search.textProperty().addListener((o, before, after) -> { goalSearch = after; refresh.run(); });
-        archived.selectedProperty().addListener((o, before, after) -> { showArchived = after; refresh.run(); });
+        status.valueProperty().addListener((o,a,v)->{if(v!=null){showAllGoals="Todos".equals(v);showArchived="Arquivados".equals(v);refresh.run();}});
         categoryFilter.valueProperty().addListener((o,a,b)->{goalCategoryFilter=b;refresh.run();});
-        HBox summary=new HBox(8); summary.setAlignment(Pos.CENTER_LEFT);
-        summary.getChildren().addAll(label(tr("Metas ativas")+": "+goals.stream().filter(g->!g.archived()).count(),"muted"),label(tr("Arquivados")+": "+goals.stream().filter(g->g.archived()).count(),"muted"),label(tr("Tarefas vinculadas")+": "+tasks.stream().filter(t->t.goalId()!=null&&goals.stream().anyMatch(g->!g.archived()&&g.id().equals(t.goalId()))).count(),"muted"));
-        actions.getChildren().add(1,categoryFilter);
-        content.getChildren().addAll(actions,summary,list); refresh.run();
+        content.getChildren().addAll(actions,filters,list); refresh.run();
     }
 
     private void renderGoals(VBox list) {
         list.getChildren().clear();
         String query = goalSearch.strip().toLowerCase(Locale.ROOT);
-        var filtered = goals.stream().filter(g -> g.archived() == showArchived)
+        var filtered = goals.stream().filter(g -> showAllGoals || g.archived() == showArchived)
             .filter(g -> matchesCategory(goalCategoryFilter,g.category()))
             .filter(g -> (g.name() + " " + g.description()+" "+categoryName(g.category())).toLowerCase(Locale.ROOT).contains(query)).toList();
         if (filtered.isEmpty()) {
@@ -924,30 +941,49 @@ public final class Main extends Application {
             list.getChildren().add(empty); return;
         }
         for (var g : filtered) {
-            VBox card = panel(); card.getStyleClass().add("planning-card"); card.setPadding(new Insets(14,16,14,16));
+            VBox card = panel(); card.getStyleClass().addAll("planning-card","goal-overview-card"); card.setPadding(new Insets(16)); card.setSpacing(10);
             HBox header = new HBox(10); header.setAlignment(Pos.CENTER_LEFT);
-            Label title = label(g.name(), "goal-name"); title.setMaxWidth(Double.MAX_VALUE); HBox.setHgrow(title, Priority.ALWAYS);
-            Button edit = new Button(tr("Editar")); edit.getStyleClass().add("secondary"); edit.setDisable(!goalsWritable); edit.setOnAction(e -> editGoal(g));
-            Button archive = new Button(tr(g.archived() ? "Restaurar" : "Arquivar")); archive.getStyleClass().add("secondary"); archive.setDisable(!goalsWritable);
-            archive.setOnAction(e -> {
-                var next = new ArrayList<>(goals);
-                next.set(next.indexOf(g), g.archive(!g.archived()));
-                if (commitGoals(next)) CardAnimations.leave(card, () -> { if (list.getScene()!=null) showPage("Objetivos"); });
-            });
-            header.getChildren().addAll(categoryIcon(g.category()), title, edit, archive);
-            card.getChildren().addAll(header,planningTag(categoryName(g.category()),"muted"));
-            if (!g.description().isBlank()) card.getChildren().add(label(g.description(), "muted"));
-            card.getChildren().add(goalProgress(g));
-            var linked = tasks.stream().filter(t -> g.id().equals(t.goalId())).toList();
-            long completed = linked.stream().filter(TaskStore.Task::done).count();
-            card.getChildren().add(label(tr("Tarefas concluídas")+": "+completed+" / "+linked.size(), "muted"));
-            Button details = new Button(tr("Ver detalhes")); details.getStyleClass().add("primary"); details.setOnAction(e -> showGoalDetails(g.id()));
-            Button past=new Button(tr("Consultar meta anterior")); past.getStyleClass().add("secondary"); past.setOnAction(e->showPastGoal(g));
-            card.getChildren().add(new FlowPane(8,8,details,past));
-            card.getChildren().add(label(formatMinutes(g.target() * 50L) + tr(" de foco por período, considerando sessões de 50 minutos"), "muted"));
-            list.getChildren().add(card);
-            CardAnimations.enter(card, list.getChildren().size()-1);
+            Label title = label(g.name(), "goal-name"); title.setWrapText(true); title.setMaxWidth(Double.MAX_VALUE);
+            var revision=g.at(LocalDate.now());
+            Label subtitle=label(categoryName(g.category())+" · "+tr(revision.map(r->r.period()).orElse(g.period()).toString())+(g.archived()?" · "+tr("Arquivado"):""),"muted"); subtitle.setWrapText(true);
+            VBox identity=new VBox(4,title,subtitle); identity.setMinWidth(0); HBox.setHgrow(identity,Priority.ALWAYS);
+            Button focus=new Button(); focus.setGraphic(actionGlyph("play-circle",effectiveAccent())); focus.getStyleClass().addAll("secondary","task-card-action"); focus.setTooltip(new Tooltip(tr("Abrir foco"))); focus.setAccessibleText(tr("Abrir foco")); focus.setDisable(g.archived()||locked()||resting||!sessionsWritable||!goalsWritable); focus.setOnAction(e->openGoalFocus(g.id()));
+            Button more=new Button(); more.setGraphic(actionGlyph("ellipsis",preferences.light()?"#475569":"#b8bdca")); more.getStyleClass().addAll("secondary","task-card-action"); more.setAccessibleText(updateText("Ações do objetivo","Goal actions")); more.setTooltip(new Tooltip(more.getAccessibleText()));
+            MenuItem edit=new MenuItem(tr("Editar"),filterGlyph("edit",effectiveAccent())); edit.setDisable(!goalsWritable); edit.setOnAction(e->editGoal(g));
+            MenuItem past=new MenuItem(tr("Consultar meta anterior"),filterGlyph("clock",effectiveAccent())); past.setOnAction(e->showPastGoal(g));
+            MenuItem archive=new MenuItem(tr(g.archived()?"Restaurar":"Arquivar"),filterGlyph("folder",filterColor("Pendentes"))); archive.setDisable(!goalsWritable);
+            archive.setOnAction(e->{var next=new ArrayList<>(goals);next.set(next.indexOf(g),g.archive(!g.archived()));if(commitGoals(next))CardAnimations.leave(card,()->{if(list.getScene()!=null)showPage("Objetivos");});});
+            ContextMenu menu=new ContextMenu(edit,past,archive); menu.getStyleClass().add("task-card-menu"); more.setOnAction(e->{if(menu.isShowing())menu.hide();else menu.show(more,javafx.geometry.Side.BOTTOM,0,4);});
+            header.getChildren().addAll(categoryIcon(g.category()),identity,focus,more); card.getChildren().add(header);
+            if (!g.description().isBlank()) {Label description=label(g.description(),"muted");description.setWrapText(true);card.getChildren().add(description);}
+            var records=revision.map(r->periodSessions(g,r,LocalDate.now())).orElse(List.of());
+            int target=revision.map(GoalStore.Revision::target).orElse(g.target());
+            boolean available=sessionsWritable&&revision.isPresent();
+            long count=records.size(), mins=records.stream().mapToLong(SessionStore.FocusSession::minutes).sum();
+            double fraction=target>0?(double)count/target:0;
+            Label countLabel=label(available?count+" / "+target+" pomodoros":"—","goal-overview-value");
+            VBox progressInfo=new VBox(3,label(updateText("Progresso do período","Period progress"),"muted"),countLabel); HBox.setHgrow(progressInfo,Priority.ALWAYS);
+            Label percent=label(available?Math.round(fraction*100)+"%":"—","goal-overview-percent");
+            HBox progressHead=new HBox(8,progressInfo,percent);progressHead.setAlignment(Pos.CENTER_LEFT);
+            ProgressBar bar=new ProgressBar(available?Math.min(1,fraction):0);bar.setMaxWidth(Double.MAX_VALUE);bar.getStyleClass().add("goal-overview-progress");
+            card.getChildren().addAll(new Separator(),progressHead,bar);
+            if(revision.isEmpty())card.getChildren().add(label(tr("Sem meta registrada nesta data."),"muted"));
+            var linked=tasks.stream().filter(t->g.id().equals(t.goalId())).toList(); long completed=linked.stream().filter(TaskStore.Task::done).count();
+            VBox invested=goalOverviewMetric(updateText("Tempo investido","Time invested"),available?formatMinutes(mins):"—","clock",effectiveAccent());
+            VBox planned=goalOverviewMetric(updateText("Meta de foco","Focus target"),formatMinutes(target*50L),"target",filterColor("Todas"));
+            VBox linkedMetric=goalOverviewMetric(tr("Tarefas concluídas"),tasksWritable?completed+" / "+linked.size():"—","filter-check",filterColor("Concluídas"));
+            ProgressBar taskBar=new ProgressBar(tasksWritable&&!linked.isEmpty()?(double)completed/linked.size():0);taskBar.setMaxWidth(Double.MAX_VALUE);taskBar.getStyleClass().add("goal-task-progress");linkedMetric.getChildren().add(taskBar);
+            HBox metrics=new HBox(8,invested,planned,linkedMetric);for(VBox metric:List.of(invested,planned,linkedMetric)){HBox.setHgrow(metric,Priority.ALWAYS);metric.setMaxWidth(Double.MAX_VALUE);metric.setPrefWidth(0);metric.setMinWidth(0);}card.getChildren().add(metrics);
+            Button details=new Button(tr("Ver detalhes")+"  →"); details.getStyleClass().addAll("primary","goal-overview-details");details.setOnAction(e->showGoalDetails(g.id()));
+            HBox footer=new HBox(details);footer.setAlignment(Pos.CENTER_RIGHT);card.getChildren().add(footer);
+            list.getChildren().add(card); CardAnimations.enter(card,list.getChildren().size()-1);
         }
+    }
+
+    private VBox goalOverviewMetric(String name,String value,String icon,String color){
+        Label caption=label(name,"muted");caption.setWrapText(true);caption.setMinWidth(0);HBox.setHgrow(caption,Priority.ALWAYS);
+        HBox heading=new HBox(5,filterGlyph(icon,color),caption);heading.setAlignment(Pos.CENTER_LEFT);
+        VBox metric=new VBox(5,heading,label(value,"goal-overview-metric-value"));metric.getStyleClass().add("goal-overview-metric");return metric;
     }
 
     private void showGoalDetails(UUID id) {
@@ -963,28 +999,32 @@ public final class Main extends Application {
         Dialog<ButtonType> dialog = new Dialog<>(); dialog.initOwner(root.getScene().getWindow());
         dialog.setTitle(tr("Detalhes do objetivo"));
         DialogPane pane = dialog.getDialogPane(); pane.getButtonTypes().add(ButtonType.CLOSE);
-        VBox body = new VBox(14); body.setPadding(new Insets(14)); body.setMinWidth(0);
-        VBox identity = panel();
-        VBox identityText = new VBox(5,label(g.name(),"heading"),label(categoryName(g.category())+" · "+tr(g.archived()?"Arquivado":"Ativo"),"muted"));
+        pane.getStyleClass().addAll("task-editor-dialog","editor-dialog","goal-detail-dialog");
+        VBox body = new VBox(12); body.setMinWidth(0);
+        VBox identity = new VBox(6);
+        VBox identityText = new VBox(5,label(g.name(),"goal-name"),label(categoryName(g.category())+" · "+tr(g.archived()?"Arquivado":"Ativo"),"muted"));
         HBox.setHgrow(identityText,Priority.ALWAYS);
         HBox identityRow = new HBox(12,categoryIcon(g.category()),identityText); identityRow.setAlignment(Pos.CENTER_LEFT);
         identity.getChildren().add(identityRow);
         if (!g.description().isBlank()) identity.getChildren().add(label(g.description(),"muted"));
         body.getChildren().add(identity);
         if (!sessionsWritable || !tasksWritable) body.getChildren().add(label(tr("Alguns dados estão indisponíveis. Os arquivos originais foram preservados."),"task-overdue"));
-        VBox period = panel(); period.getChildren().add(label(tr("Progresso do período atual"),"section-title"));
+        VBox period = new VBox(10); period.getChildren().add(label(tr("Progresso do período atual"),"section-title"));
         revision.ifPresent(r -> {
             var fmt = DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(uiLocale());
             period.getChildren().add(label(fmt.format(r.period().start(today))+" — "+fmt.format(r.period().end(today).minusDays(1)),"muted"));
         });
-        if (sessionsWritable) period.getChildren().add(goalProgress(g,today));
-        else period.getChildren().add(label("—","muted"));
-        FlowPane metrics = new FlowPane(10,10);
-        metrics.getChildren().addAll(metric(tr("Foco neste período"),new Label(sessionsWritable?formatMinutes(current.stream().mapToLong(SessionStore.FocusSession::minutes).sum()):"—")),
-            metric(tr("Foco total no objetivo"),new Label(sessionsWritable?formatMinutes(all.stream().mapToLong(SessionStore.FocusSession::minutes).sum()):"—")),
-            metric(tr("Sessões realizadas"),new Label(sessionsWritable?Integer.toString(all.size()):"—")));
-        period.getChildren().add(metrics); body.getChildren().add(period);
-        VBox taskPanel = panel(); taskPanel.getChildren().add(label(tr("Tarefas vinculadas"),"section-title"));
+        int target=revision.map(GoalStore.Revision::target).orElse(g.target());
+        boolean available=sessionsWritable&&revision.isPresent();double fraction=target>0?(double)current.size()/target:0;
+        Label count=label(available?current.size()+" / "+target+" pomodoros":"—","goal-overview-value");HBox.setHgrow(count,Priority.ALWAYS);count.setMaxWidth(Double.MAX_VALUE);
+        HBox progressHead=new HBox(8,count,label(available?Math.round(fraction*100)+"%":"—","goal-overview-percent"));progressHead.setAlignment(Pos.CENTER_LEFT);
+        ProgressBar bar=new ProgressBar(available?Math.min(1,fraction):0);bar.setMaxWidth(Double.MAX_VALUE);bar.getStyleClass().add("goal-overview-progress");
+        period.getChildren().addAll(progressHead,bar,label(updateText("Meta: ","Target: ")+formatMinutes(target*50L),"muted"));
+        HBox metrics=new HBox(8,goalOverviewMetric(updateText("Foco no período","Period focus"),available?formatMinutes(current.stream().mapToLong(SessionStore.FocusSession::minutes).sum()):"—","clock",effectiveAccent()),goalOverviewMetric(updateText("Foco acumulado","Total focus"),sessionsWritable?formatMinutes(all.stream().mapToLong(SessionStore.FocusSession::minutes).sum()):"—","target",filterColor("Todas")),goalOverviewMetric(updateText("Sessões","Sessions"),sessionsWritable?Integer.toString(all.size()):"—","filter-check",filterColor("Concluídas")));
+        for(var node:metrics.getChildren()){Region metric=(Region)node;metric.setMinWidth(0);metric.setPrefWidth(0);metric.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(metric,Priority.ALWAYS);}period.getChildren().add(metrics);
+        period.getChildren().add(label(tr("Tarefas concluídas")+": "+(tasksWritable?completed+" / "+linked.size():"—"),"muted"));
+        ProgressBar taskBar=new ProgressBar(tasksWritable&&!linked.isEmpty()?(double)completed/linked.size():0);taskBar.setMaxWidth(Double.MAX_VALUE);taskBar.getStyleClass().add("goal-task-progress");period.getChildren().add(taskBar);
+        VBox taskPanel = new VBox(10); taskPanel.getChildren().add(label(tr("Tarefas vinculadas"),"section-title"));
         if (tasksWritable) {
             taskPanel.getChildren().add(label(tr("Tarefas concluídas")+": "+completed+" / "+linked.size(),"muted"));
             ProgressBar progress = new ProgressBar(linked.isEmpty()?0:(double)completed/linked.size()); progress.setMaxWidth(Double.MAX_VALUE); taskPanel.getChildren().add(progress);
@@ -999,8 +1039,8 @@ public final class Main extends Application {
                 taskPanel.getChildren().add(item);
             }
         } else taskPanel.getChildren().add(label("—","muted"));
-        body.getChildren().add(taskPanel);
-        VBox history = panel(); history.getChildren().add(label(tr("Sessões recentes do objetivo"),"section-title"));
+
+        VBox history = new VBox(10); history.getChildren().add(label(tr("Sessões recentes do objetivo"),"section-title"));
         if (!sessionsWritable) history.getChildren().add(label("—","muted"));
         else if (all.isEmpty()) history.getChildren().add(label(tr("Nenhuma sessão registrada para este objetivo."),"muted"));
         else {
@@ -1013,20 +1053,31 @@ public final class Main extends Application {
             }
             if (all.size()>10) history.getChildren().add(label(tr("Mostrando as 10 sessões mais recentes."),"muted"));
         }
-        body.getChildren().add(history);
+
         Button past = new Button(tr("Consultar meta anterior")); past.getStyleClass().add("secondary");
         past.setOnAction(e -> {dialog.close(); Platform.runLater(() -> showPastGoal(g));});
         Button edit = new Button(tr("Editar")); edit.getStyleClass().add("secondary"); edit.setDisable(!goalsWritable);
         edit.setOnAction(e -> {dialog.close(); Platform.runLater(() -> editGoal(g));});
-        Button focus = new Button(tr("Abrir foco")); focus.getStyleClass().add("primary"); focus.setDisable(g.archived()||locked()||resting||!sessionsWritable);
-        focus.setOnAction(e -> {if(locked()||resting||!sessionsWritable) return; dialog.close(); Platform.runLater(()->openGoalFocus(id));});
-        body.getChildren().add(new FlowPane(8,8,past,edit,focus));
-        ScrollPane scroll = new ScrollPane(body); scroll.setFitToWidth(true); scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        var bounds = javafx.stage.Screen.getPrimary().getVisualBounds();
-        scroll.setPrefViewportWidth(Math.min(700,Math.max(320,bounds.getWidth()-120)));
-        scroll.setPrefViewportHeight(Math.min(620,Math.max(220,bounds.getHeight()-180)));
-        scroll.getStyleClass().add("workspace"); pane.setContent(scroll); dialog.setResizable(true);
-        showThemedDialog(dialog);
+        Button focus = new Button(tr("Abrir foco")); focus.getStyleClass().add("primary"); focus.setDisable(g.archived()||locked()||resting||!sessionsWritable||!goalsWritable);
+        focus.setOnAction(e -> {if(locked()||resting||!sessionsWritable||!goalsWritable) return; dialog.close(); Platform.runLater(()->openGoalFocus(id));});
+        history.getChildren().add(past);
+        for(Button action:List.of(past,edit,focus))action.getStyleClass().add("goal-detail-action");
+        var owner=root.getScene().getWindow();var screens=javafx.stage.Screen.getScreensForRectangle(owner.getX(),owner.getY(),owner.getWidth(),owner.getHeight());var bounds=(screens.isEmpty()?javafx.stage.Screen.getPrimary():screens.get(0)).getVisualBounds();
+        double width=Math.min(610,Math.max(260,Math.min(owner.getWidth(),bounds.getWidth())-60));
+        double height=Math.min(490,Math.max(140,Math.min(owner.getHeight(),bounds.getHeight())-180));
+        ToggleGroup tabs=new ToggleGroup();HBox tabRow=new HBox(8);StackPane tabContent=new StackPane();tabContent.setMinHeight(0);
+        List<VBox> pages=List.of(period,taskPanel,history);String[] titles={updateText("Visão geral","Overview"),tr("Tarefas"),tr("Histórico")};String[] icons={"target","filter-check","clock"};
+        for(int i=0;i<pages.size();i++){VBox page=pages.get(i);ToggleButton tab=new ToggleButton(titles[i],taskEditorModeIcon(icons[i]));tab.getStyleClass().add("task-editor-mode");tab.setToggleGroup(tabs);tab.setMinWidth(0);tab.setPrefWidth(0);tab.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(tab,Priority.ALWAYS);tabRow.getChildren().add(tab);tab.setOnAction(e->{tabs.selectToggle(tab);tabContent.getChildren().setAll(page);});}
+        tabs.selectToggle(tabs.getToggles().get(0));tabContent.getChildren().setAll(period);body.getChildren().addAll(tabRow,new Separator(),tabContent);body.getStyleClass().add("task-editor-fields");
+        ScrollPane scroll=new ScrollPane(body);scroll.setFitToWidth(true);scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);scroll.setPrefViewportWidth(width);scroll.setPrefViewportHeight(Math.max(90,height-42));scroll.getStyleClass().add("task-editor-scroll");
+        // Keep actions outside the scrolling body.
+        ButtonType editType=new ButtonType(tr("Editar"),ButtonBar.ButtonData.OTHER),focusType=new ButtonType(tr("Abrir foco"),ButtonBar.ButtonData.OTHER);
+        pane.getButtonTypes().addAll(editType,focusType);
+        Button editFooter=(Button)pane.lookupButton(editType),focusFooter=(Button)pane.lookupButton(focusType),closeFooter=(Button)pane.lookupButton(ButtonType.CLOSE);
+        editFooter.getStyleClass().addAll("secondary","goal-detail-action");focusFooter.getStyleClass().addAll("primary","goal-detail-action");closeFooter.getStyleClass().addAll("secondary","goal-detail-action");
+        editFooter.setDisable(edit.isDisabled());focusFooter.setDisable(focus.isDisabled());editFooter.addEventFilter(javafx.event.ActionEvent.ACTION,e->{e.consume();edit.fire();});focusFooter.addEventFilter(javafx.event.ActionEvent.ACTION,e->{e.consume();focus.fire();});
+        for(Button action:List.of(closeFooter,editFooter,focusFooter)){ButtonBar.setButtonUniformSize(action,false);ButtonBar.setButtonData(action,ButtonBar.ButtonData.OTHER);}
+        pane.setPrefWidth(width+24);pane.setMinWidth(0);pane.setMaxWidth(width+24);pane.setContent(scroll);dialog.setResizable(false);showThemedDialog(dialog);
     }
 
     private void openGoalFocus(UUID id) {
@@ -1042,17 +1093,29 @@ public final class Main extends Application {
         focusGoalSummary.getChildren().clear();
         UUID id=locked()&&!resting?sessionGoal:focusGoal.getValue()==null?null:focusGoal.getValue().id();
         var g=goals.stream().filter(x->Objects.equals(x.id(),id)).findFirst().orElse(null);
-        focusGoalSummary.getChildren().add(label(tr("Objetivo em foco"),"section-title"));
-        if (!goalsWritable || g==null) {
-            focusGoalSummary.getChildren().add(label(tr(!goalsWritable?"Objetivos indisponíveis.":id==null?"Selecione um objetivo para acompanhar seu progresso.":"Objetivo indisponível"),"muted"));
-            return;
+        boolean available=goalsWritable && g!=null;
+        focusGoalSummary.setVisible(available); focusGoalSummary.setManaged(available);
+        if (!available) return;
+        VBox info=new VBox(5);info.setMinWidth(0);HBox.setHgrow(info,Priority.ALWAYS);
+        Label name=dashboardQuickTitle(g.name());
+        Label progress=label("—","muted");progress.setWrapText(false);progress.setMinWidth(Region.USE_PREF_SIZE);
+        HBox heading=new HBox(8,name,progress);heading.setAlignment(Pos.CENTER_LEFT);info.getChildren().add(heading);
+        if(sessionsWritable){
+            var revision=g.at(LocalDate.now());
+            if(revision.isPresent()){
+                var r=revision.get();long n=periodSessions(g,r,LocalDate.now()).size();
+                progress.setText(n+"/"+r.target()+" "+tr("pomodoros"));
+                ProgressBar bar=new ProgressBar(Math.min(1.0,(double)n/r.target()));bar.getStyleClass().addAll("goal-overview-progress","dashboard-quick-progress");bar.setMaxWidth(Double.MAX_VALUE);
+                info.getChildren().add(bar);
+            }
         }
-        focusGoalSummary.getChildren().add(new HBox(8,dashboardQuickIcon(g.category()),label(g.name(),"section-title")));
-        if(sessionsWritable) focusGoalSummary.getChildren().add(goalProgress(g));
-        else focusGoalSummary.getChildren().add(label("—","muted"));
-        if(tasksWritable){long count=tasks.stream().filter(t->id.equals(t.goalId())).count();long done=tasks.stream().filter(t->id.equals(t.goalId())&&t.done()).count();focusGoalSummary.getChildren().add(label(done+" / "+count+" "+tr("tarefas concluídas"),"muted"));}
-        focusGoalDetailsButton.setText(tr("Ver detalhes")); focusGoalDetailsButton.setOnAction(e->showGoalDetails(id));
-        focusGoalSummary.getChildren().add(focusGoalDetailsButton);
+        long count=tasks.stream().filter(t->id.equals(t.goalId())).count();long done=tasks.stream().filter(t->id.equals(t.goalId())&&t.done()).count();
+        Label metadata=label(categoryName(g.category())+" · "+(tasksWritable?done+"/"+count+" "+tr("tarefas concluídas"):tr("Tarefas indisponíveis.")),"muted");
+        metadata.getStyleClass().add("dashboard-goal-meta");metadata.setMinWidth(0);metadata.setMaxWidth(Double.MAX_VALUE);metadata.setWrapText(false);HBox.setHgrow(metadata,Priority.ALWAYS);Tooltip.install(metadata,new Tooltip(metadata.getText()));
+        focusGoalDetailsButton.setText(tr("Ver detalhes"));focusGoalDetailsButton.setGraphic(dashboardGlyph("eye",12));focusGoalDetailsButton.setOnAction(e->showGoalDetails(id));
+        if(focusGoalDetailsButton.getParent() instanceof Pane oldParent)oldParent.getChildren().remove(focusGoalDetailsButton);
+        HBox footer=new HBox(8,metadata,focusGoalDetailsButton);footer.setAlignment(Pos.CENTER_LEFT);footer.setMinWidth(0);info.getChildren().add(footer);
+        HBox row=new HBox(10,dashboardQuickIcon(g.category()),info);row.setAlignment(Pos.TOP_LEFT);row.setMinWidth(0);focusGoalSummary.getChildren().add(row);
     }
 
     private boolean commitGoals(List<GoalStore.Goal> next) {
@@ -1069,33 +1132,88 @@ public final class Main extends Application {
         Dialog<ButtonType> dialog = new Dialog<>(); dialog.initOwner(root.getScene().getWindow());
         dialog.setTitle(tr(existing == null ? "Novo objetivo" : "Editar objetivo"));
         DialogPane pane = dialog.getDialogPane(); pane.getStylesheets().setAll(themeSheets());
-        ButtonType save = new ButtonType(tr("Salvar"), ButtonBar.ButtonData.OK_DONE);
+        ButtonType save = new ButtonType(updateText("Salvar objetivo","Save goal"), ButtonBar.ButtonData.OK_DONE);
         pane.getButtonTypes().addAll(save, ButtonType.CANCEL);
         styleEditorButtons(dialog, pane, save);
         TextField name = new TextField(existing == null ? (template == null ? "" : template.name()) : existing.name()); name.setPromptText(tr("Ex.: Estudar inglês"));
-        TextArea description = new TextArea(existing == null ? (template == null ? "" : template.description()) : existing.description()); description.setPrefRowCount(3); description.setWrapText(true);
+        TextArea description = new TextArea(existing == null ? (template == null ? "" : template.description()) : existing.description()); description.setPrefRowCount(2); description.setMinHeight(45); description.setPrefHeight(45); description.setMaxHeight(45); description.setWrapText(true);
         Spinner<Integer> target = new Spinner<>(1, 200, existing == null ? (template == null ? 15 : template.target()) : existing.target());
         ComboBox<GoalStore.Period> period=ModernInputs.combo(); period.getItems().setAll(GoalStore.Period.values());period.setConverter(new javafx.util.StringConverter<GoalStore.Period>() { public String toString(GoalStore.Period v){return v==null?"":tr(v.toString());} public GoalStore.Period fromString(String v){return null;} }); period.setValue(existing==null?(template==null?GoalStore.Period.WEEKLY:template.period()):existing.period());
         ComboBox<String> category=categoryField(existing!=null?existing.category():template!=null?template.category():"Sem categoria");
-        CheckBox remember=new CheckBox(tr("Salvar também em modelos opcionais"));
-        Label estimate = label("", "muted");
-        Runnable update = () -> estimate.setText(formatMinutes(target.getValue() * 50L) + tr(" de dedicação por período"));
-        target.valueProperty().addListener((o, a, b) -> update.run()); update.run();
-        VBox fields = new VBox(10, label(tr("Nome"), "section-title"), name, label(tr("Descrição (opcional)"), "muted"), description,label(tr("Categoria"), "section-title"),category, label(tr("Recorrência"), "section-title"), period, label(tr("Pomodoros por período"), "section-title"), target, estimate,remember, label(tr("Alterações valem a partir de hoje; períodos anteriores mantêm a meta registrada."), "muted"));
-        if(existing==null){Button model=new Button(tr("Usar modelo"));model.getStyleClass().add("secondary");model.setOnAction(e->chooseTemplate(true,null).ifPresent(t->{name.setText(t.name());description.setText(t.description());category.setValue(categories.resolve(t.category()));target.getValueFactory().setValue(t.target());period.setValue(t.period());}));fields.getChildren().add(0,model);}
-        fields.setPrefWidth(510); fields.setPadding(new Insets(15)); editorContent(pane,fields);
-        var saveNode = pane.lookupButton(save); saveNode.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(() -> name.getText().isBlank(), name.textProperty()));
+        Label estimate=label("","goal-overview-metric-value");
+        Label error=label("","task-overdue");error.managedProperty().bind(error.textProperty().isNotEmpty());error.visibleProperty().bind(error.managedProperty());
+        Runnable update=()->estimate.setText(formatMinutes(target.getValue()*50L));
+        target.valueProperty().addListener((o,a,b)->update.run());update.run();
+        Button minus=new Button("−"), plus=new Button("+");
+        for(Button control:List.of(minus,plus))control.getStyleClass().addAll("secondary","goal-step-button");
+        minus.setAccessibleText(updateText("Diminuir pomodoros","Decrease pomodoros"));plus.setAccessibleText(updateText("Aumentar pomodoros","Increase pomodoros"));
+        minus.setOnAction(e->target.decrement());plus.setOnAction(e->target.increment());
+        TextField amount=new TextField(Integer.toString(target.getValue()));amount.setAlignment(Pos.CENTER);amount.setMinWidth(0);HBox.setHgrow(amount,Priority.ALWAYS);
+        amount.setTextFormatter(new TextFormatter<String>(change->change.getControlNewText().matches("[0-9]{0,3}")?change:null));
+        amount.textProperty().addListener((o,a,b)->{if(!b.isEmpty()){int v=Integer.parseInt(b);if(v>=1&&v<=200)target.getValueFactory().setValue(v);}});
+        target.valueProperty().addListener((o,a,b)->{if(!amount.getText().equals(b.toString()))amount.setText(b.toString());});
+        HBox stepper=new HBox(5,minus,amount,plus);stepper.setAlignment(Pos.CENTER_LEFT);
+        VBox info=taskEditorSection(updateText("Informações","Information"),taskEditorField(tr("Nome"),name),taskEditorField(tr("Descrição (opcional)"),description));
+        VBox organization=taskEditorSection(updateText("Organização","Organization"),taskEditorPair(taskEditorField(tr("Categoria"),category),taskEditorField(tr("Recorrência"),period)));
+        VBox estimateBox=new VBox(5,label(updateText("Tempo estimado","Estimated time"),"muted"),estimate,label(updateText("Por período · sessões de 50 min","Per period · 50 min sessions"),"muted"));estimateBox.getStyleClass().add("goal-overview-metric");
+        VBox planning=taskEditorSection(updateText("Meta de dedicação","Focus target"),taskEditorPair(taskEditorField(tr("Pomodoros por período"),stepper),estimateBox));
+        VBox fields=new VBox(14,info,organization,planning,error);fields.getStyleClass().add("task-editor-fields");fields.setPadding(new Insets(3,2,3,2));
+        if(existing!=null)fields.getChildren().add(label(tr("Alterações valem a partir de hoje; períodos anteriores mantêm a meta registrada."),"muted"));
+        pane.getStyleClass().add("task-editor-dialog");
+        for (ButtonType type : List.of(save, ButtonType.CANCEL)) {
+            Button action=(Button)pane.lookupButton(type);
+            action.setMinWidth(Region.USE_PREF_SIZE);
+            ButtonBar.setButtonUniformSize(action,false);
+        }
+        var previousShown=dialog.getOnShown();
+        dialog.setOnShown(e->{if(previousShown!=null)previousShown.handle(e); if(pane.lookup(".button-bar") instanceof ButtonBar bar){bar.setButtonMinWidth(0);bar.setButtonOrder("+CO");}});
+        var owner=root.getScene().getWindow();
+        var screens=javafx.stage.Screen.getScreensForRectangle(owner.getX(),owner.getY(),owner.getWidth(),owner.getHeight());
+        var bounds=(screens.isEmpty()?javafx.stage.Screen.getPrimary():screens.get(0)).getVisualBounds();
+        double editorWidth=Math.min(610,Math.max(260,Math.min(owner.getWidth(),bounds.getWidth())-60));
+        double viewportHeight=Math.min(existing==null?490:435,Math.max(140,Math.min(owner.getHeight(),bounds.getHeight())-180));
+        fields.setPrefWidth(editorWidth-18); fields.setMinWidth(0);
+        pane.setPrefWidth(editorWidth+24); pane.setMinWidth(0); pane.setMaxWidth(editorWidth+24);
+        ScrollPane scroll=new ScrollPane(fields);scroll.setFitToWidth(true);scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);scroll.setPrefViewportWidth(editorWidth);scroll.setMinWidth(0);scroll.setPrefViewportHeight(viewportHeight);scroll.getStyleClass().add("task-editor-scroll");
+        javafx.beans.property.BooleanProperty browsing=new javafx.beans.property.SimpleBooleanProperty(false);
+        if(existing==null){
+            ToggleGroup modes=new ToggleGroup();
+            ToggleButton blank=new ToggleButton(updateText("Criar do zero","Create from scratch"),taskEditorModeIcon("new-task"));
+            ToggleButton model=new ToggleButton(tr("Usar modelo"),taskEditorModeIcon("template-grid"));
+            for(ToggleButton mode:List.of(blank,model)){mode.getStyleClass().add("task-editor-mode");mode.setToggleGroup(modes);mode.setMinWidth(0);mode.setPrefWidth(0);mode.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(mode,Priority.ALWAYS);}
+            modes.selectToggle(blank);
+            HBox modeRow=new HBox(8,blank,model);modeRow.getStyleClass().add("task-editor-modes");
+            StackPane content=new StackPane(scroll);content.setMinHeight(viewportHeight-55);content.setPrefHeight(viewportHeight-55);content.setMaxHeight(viewportHeight-55);
+            scroll.setPrefViewportHeight(viewportHeight-55);
+            VBox shell=new VBox(12,modeRow,content);shell.setMinWidth(0);shell.setPrefWidth(editorWidth);shell.setMaxWidth(editorWidth);shell.getStyleClass().add("task-editor-shell");pane.setContent(shell);
+            content.setMinWidth(0); content.setMaxWidth(editorWidth);
+            javafx.scene.shape.Rectangle clip=new javafx.scene.shape.Rectangle();clip.widthProperty().bind(content.widthProperty());clip.heightProperty().bind(content.heightProperty());content.setClip(clip);
+            Runnable showForm=()->{browsing.set(false);modes.selectToggle(blank);content.getChildren().setAll(scroll);};
+            blank.setOnAction(e->showForm.run());
+            model.setOnAction(e->{
+                if(browsing.get()){modes.selectToggle(model);return;}
+                List<PlanningTemplates.Template> personal;
+                try{personal=personalTemplates.load();}catch(java.io.IOException ex){error.setText(updateText("Não foi possível carregar os modelos.","Unable to load templates."));showForm.run();return;}
+                browsing.set(true);modes.selectToggle(model);
+                VBox browser=taskEditorTemplates(true,personal,t->{name.setText(t.name());description.setText(t.description());category.setValue(categories.resolve(t.category()));target.getValueFactory().setValue(t.target());amount.setText(Integer.toString(target.getValue()));period.setValue(t.period());showForm.run();});
+                content.getChildren().setAll(browser);
+            });
+        } else pane.setContent(scroll);
+        pane.lookupButton(save).disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(() -> browsing.get()||name.getText().isBlank(), name.textProperty(),browsing));
+        pane.lookupButton(save).setVisible(true);
+        neutralSaveButton((Button)pane.lookupButton(save));
+        var saveNode=pane.lookupButton(save);
         saveNode.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
             String value = name.getText().strip();
-            if (value.isEmpty() || value.length() > 120 || description.getText().length() > 2000) { estimate.setText(tr("Informe um nome de até 120 caracteres e descrição de até 2000.")); e.consume(); return; }
+            if (value.isEmpty() || value.length() > 120 || description.getText().length() > 2000) { error.setText(tr("Informe um nome de até 120 caracteres e descrição de até 2000.")); e.consume(); return; }
+            if(amount.getText().isEmpty()||Integer.parseInt(amount.getText())<1||Integer.parseInt(amount.getText())>200){error.setText(updateText("Informe de 1 a 200 pomodoros.","Enter 1 to 200 pomodoros."));e.consume();return;}
             var next = new ArrayList<>(goals);
             var goal = existing==null ? new GoalStore.Goal(UUID.randomUUID(),value,description.getText().strip(),target.getValue(),false,period.getValue(),List.of(new GoalStore.Revision(LocalDate.now(),target.getValue(),period.getValue()))) : existing.edit(value,description.getText().strip(),target.getValue(),period.getValue(),LocalDate.now());
-            if(remember.isSelected()&&category.getValue().equals("Sem categoria")){estimate.setText(tr("Escolha uma categoria para salvar o modelo."));e.consume();return;}
             goal=goal.withCategory(category.getValue());
             if (existing == null) next.add(goal); else next.set(next.indexOf(existing), goal);
-            if (!commitGoals(next)) e.consume(); else if(remember.isSelected())savePersonal(new PlanningTemplates.Template(value,category.getValue(),description.getText().strip(),target.getValue(),period.getValue()));
+            if (!commitGoals(next)) e.consume();
         });
-        if (showThemedDialog(dialog).orElse(ButtonType.CANCEL) == save) { if (existing == null) { showArchived = false; goalSearch = ""; } showPage("Objetivos"); }
+        if (showThemedDialog(dialog).orElse(ButtonType.CANCEL) == save) { if (existing == null) { showArchived = false; showAllGoals = false; goalSearch = ""; } showPage("Objetivos"); }
     }
 
     private record GoalChoice(UUID id, String name) { @Override public String toString() { return name; } }
@@ -1119,24 +1237,67 @@ public final class Main extends Application {
         if (!tasksWritable) content.getChildren().add(label(tr("Não foi possível ler as tarefas. Arquivo preservado; edição desativada."), "task-overdue"));
         TextField search = new TextField(taskSearch); search.setPromptText(tr("Buscar tarefa ou objetivo...")); HBox.setHgrow(search, Priority.ALWAYS);
         Button add = new Button(tr("+ Nova tarefa")); add.getStyleClass().add("primary"); add.setDisable(!tasksWritable); add.setOnAction(e -> editTask(null, null, selectedTaskDate));
-        HBox actions = new HBox(10, search, add); actions.setAlignment(Pos.CENTER_LEFT); actions.getStyleClass().add("planning-toolbar");
+        StackPane searchBox=new StackPane(search);searchBox.getStyleClass().add("task-search-box");HBox.setHgrow(searchBox,Priority.ALWAYS);
+        search.getStyleClass().add("task-search-input");var magnifier=filterGlyph("search",preferences.light()?"#64748b":"#94a3b8");magnifier.setMouseTransparent(true);StackPane.setAlignment(magnifier,Pos.CENTER_LEFT);StackPane.setMargin(magnifier,new Insets(0,0,0,11));searchBox.getChildren().add(magnifier);
+        HBox actions = new HBox(10, searchBox, add); actions.setAlignment(Pos.CENTER_LEFT); actions.getStyleClass().add("planning-toolbar");
         ComboBox<String> categoryFilter=categoryChoices(true,taskCategoryFilter);taskCategoryFilter=categoryFilter.getValue();
-        ComboBox<String> priority=ModernInputs.combo();priority.getItems().addAll("Todas","ALTA","NORMAL","BAIXA");priority.setValue(taskPriorityFilter);localizeChoices(priority);
+        ComboBox<String> priority=ModernInputs.combo();priority.getItems().addAll("Todas","BAIXA","NORMAL","ALTA");priority.setValue(taskPriorityFilter);localizeChoices(priority);
         VBox list = new VBox(6);
-        HBox tabs=new HBox(6);tabs.setAlignment(Pos.CENTER_LEFT);
-        for(String status:List.of("Pendentes","Concluídas","Atrasadas","Todas")){
-            long count=tasks.stream().filter(t->switch(status){case "Pendentes"->!t.done();case "Concluídas"->t.done();case "Atrasadas"->overdue(t);default->true;}).count();
-            Button button=new Button(tr(status)+"  "+count);button.getStyleClass().addAll("dashboard-tab",status.equals(taskFilter)?"primary":"secondary");
-            button.setOnAction(e->{taskFilter=status;for(var node:tabs.getChildren()){node.getStyleClass().removeAll("primary","secondary");node.getStyleClass().add(node==button?"primary":"secondary");}renderTasks(list);});tabs.getChildren().add(button);
-        }
+        ComboBox<String> status=ModernInputs.combo();status.getItems().setAll("Pendentes","Concluídas","Atrasadas","Todas");status.setValue(taskFilter);
+        iconChoices(status, value -> {
+            String kind=switch(value){case "Pendentes"->"clock";case "Concluídas"->"filter-check";case "Atrasadas"->"warning";default->"template-grid";};
+            return filterGlyph(kind, filterColor(value));
+        }, value -> tr(value)+"  "+tasks.stream().filter(t->switch(value){case "Pendentes"->!t.done();case "Concluídas"->t.done();case "Atrasadas"->overdue(t);default->true;}).count());
+        status.valueProperty().addListener((o,a,b)->{if(b!=null){taskFilter=b;renderTasks(list);}});
+        iconChoices(priority,value->filterGlyph("filter-flag",filterColor(value)),value->"Todas".equals(value)?tr("Prioridade"):priorityCaption(value));
+        status.setPrefWidth(158);categoryFilter.setPrefWidth(205);priority.setPrefWidth(166);priority.getStyleClass().add("task-priority-choice");
+        for(var choice:List.of(status,categoryFilter,priority))choice.setMinWidth(0);
         search.textProperty().addListener((o,a,b) -> { taskSearch=b; renderTasks(list); });
         categoryFilter.valueProperty().addListener((o,a,b)->{taskCategoryFilter=b;renderTasks(list);});
         priority.valueProperty().addListener((o,a,b)->{taskPriorityFilter=b;renderTasks(list);});
         Region spacer=new Region();HBox.setHgrow(spacer,Priority.ALWAYS);
         Button calendar=new Button(tr("Calendário"),settingsGlyph("active-days","#a78bfa"));calendar.getStyleClass().add("secondary");
-        HBox filters=new HBox(8,categoryFilter,label(tr("Prioridade"),"muted"),priority,spacer,calendar);filters.setAlignment(Pos.CENTER_LEFT);
+        HBox filters=new HBox(8,status,categoryFilter,priority,spacer,calendar);filters.setAlignment(Pos.CENTER_LEFT);
         VBox planning=taskCalendarPanel(()->renderTasks(list),add,calendar);
-        content.getChildren().addAll(actions,tabs,filters,planning,list);renderTasks(list);
+        content.getChildren().addAll(actions,filters,planning,list);renderTasks(list);
+    }
+
+    private String priorityCaption(String value){
+        return switch(value){case "ALTA"->updateText("Alta","High");case "NORMAL"->updateText("Normal","Normal");case "BAIXA"->updateText("Baixa","Low");default->tr(value);};
+    }
+    private Label taskDetailChip(String text, javafx.scene.Node graphic, String kind){
+        Label chip=new Label(text,graphic);chip.getStyleClass().addAll("task-detail-chip","task-detail-"+kind);chip.setGraphicTextGap(5);return chip;
+    }
+    private String filterColor(String value){
+        boolean light=preferences.light();
+        return switch(value){case "Pendentes","NORMAL"->light?"#926000":"#fbbf24";case "Concluídas","BAIXA"->light?"#16743a":"#4ade80";case "Atrasadas","ALTA"->light?"#b32334":"#f87171";default->light?"#245c9c":"#93c5fd";};
+    }
+    private StackPane actionGlyph(String kind,String color){
+        var glyph=settingsGlyph(kind,color);double scale=20.0/Math.max(1,Math.max(glyph.getLayoutBounds().getWidth(),glyph.getLayoutBounds().getHeight()));glyph.setScaleX(scale);glyph.setScaleY(scale);
+        StackPane icon=new StackPane(glyph);icon.setMinSize(22,22);icon.setPrefSize(22,22);icon.setMaxSize(22,22);return icon;
+    }
+    private StackPane filterGlyph(String kind,String color){
+        var glyph=settingsGlyph(kind,color);double scale=14.0/Math.max(1,Math.max(glyph.getLayoutBounds().getWidth(),glyph.getLayoutBounds().getHeight()));glyph.setScaleX(scale);glyph.setScaleY(scale);
+        StackPane icon=new StackPane(glyph);icon.setMinSize(16,16);icon.setPrefSize(16,16);icon.setMaxSize(16,16);return icon;
+    }
+    private javafx.scene.Node categoryChoiceGraphic(String id){
+        var entry=categories.get(id);
+        if(entry==null)return filterGlyph("folder",CategoryCatalog.ALL.equals(id)?effectiveAccent():"#94a3b8");
+        return CategoryIcons.graphic(entry.icon(),entry.color(),14);
+    }
+    private void iconChoices(ComboBox<String> combo,java.util.function.Function<String,javafx.scene.Node> graphic,java.util.function.Function<String,String> text){
+        combo.getStyleClass().add("icon-choice");
+        combo.setCellFactory(list->iconChoiceCell(combo,graphic,text,false));
+        combo.setButtonCell(iconChoiceCell(combo,graphic,text,true));
+    }
+    private ListCell<String> iconChoiceCell(ComboBox<String> combo,java.util.function.Function<String,javafx.scene.Node> graphic,java.util.function.Function<String,String> text,boolean closed){
+        return new ListCell<String>(){
+            private final Label title=new Label(), mark=new Label("✓");
+            private final HBox row=new HBox(7);
+            {title.getStyleClass().add("modern-choice-title");title.setMinWidth(0);title.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(title,Priority.ALWAYS);mark.getStyleClass().add("modern-choice-check");row.setAlignment(Pos.CENTER_LEFT);row.setMinWidth(0);
+            mark.visibleProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(()->!closed&&getItem()!=null&&Objects.equals(combo.getValue(),getItem()),combo.valueProperty(),itemProperty()));mark.managedProperty().bind(mark.visibleProperty());}
+            @Override protected void updateItem(String value,boolean empty){super.updateItem(value,empty);setText(null);setGraphic(null);setAccessibleText(null);row.getChildren().clear();if(empty||value==null)return;String display=text.apply(value);title.setText(display);setAccessibleText(display);row.getChildren().addAll(graphic.apply(value),title,mark);setGraphic(row);}
+        };
     }
 
     private VBox taskCalendarPanel(Runnable refreshTasks, Button addButton, Button toggle) {
@@ -1288,7 +1449,7 @@ public final class Main extends Application {
             Button focus = new Button(tr("Abrir foco")); focus.getStyleClass().add("secondary");
             focus.setDisable(t.done()||locked()||resting||!sessionsWritable||!goalsWritable||(t.goalId()!=null&&goals.stream().noneMatch(g->g.id().equals(t.goalId())&&!g.archived())));
             focus.setOnAction(e -> openPlannedTaskFocus(t.id()));
-            FlowPane tags = new FlowPane(8,6,planningTag(tr("Prioridade: ")+tr(t.priority().name()),t.priority()==TaskStore.Priority.ALTA?"task-overdue":"muted"),planningTag(counts.getOrDefault(t.id(),0L)+" pomodoros","muted"),edit,focus);
+            FlowPane tags = new FlowPane(8,6,planningTag(tr("Prioridade: ")+priorityCaption(t.priority().name()),t.priority()==TaskStore.Priority.ALTA?"task-overdue":"muted"),planningTag(counts.getOrDefault(t.id(),0L)+" pomodoros","muted"),edit,focus);
             row.getChildren().addAll(line,tags); detail.getChildren().add(row);
         }
         daily.getChildren().add(detail);
@@ -1323,12 +1484,19 @@ public final class Main extends Application {
             Label title=label(t.title(), "goal-name"); if(t.done()) title.getStyleClass().add("task-done"); title.setMaxWidth(Double.MAX_VALUE); HBox.setHgrow(title, javafx.scene.layout.Priority.ALWAYS);
             Button edit=new Button(tr("Editar")); edit.getStyleClass().add("secondary"); edit.setDisable(!tasksWritable); edit.setOnAction(e -> editTask(t));
             Button delete=new Button(tr("Excluir")); delete.getStyleClass().add("secondary"); delete.setDisable(!tasksWritable); delete.setOnAction(e -> { Alert a=new Alert(Alert.AlertType.CONFIRMATION,"Excluir a tarefa \""+t.title()+"\"?",ButtonType.YES,ButtonType.NO); a.initOwner(root.getScene().getWindow()); if(showThemedDialog(a).orElse(ButtonType.NO)==ButtonType.YES) { var next=new ArrayList<>(tasks); next.remove(t); if(commitTasks(next)) CardAnimations.leave(card, () -> { if(list.getScene()!=null) showPage("Tarefas"); }); } });
-            Button focus=new Button("▶");focus.getStyleClass().add("secondary");focus.setTooltip(new Tooltip(tr("Abrir foco")));focus.setAccessibleText(tr("Abrir foco"));focus.setDisable(t.done()||locked()||resting||!sessionsWritable||!goalsWritable||(t.goalId()!=null&&goals.stream().noneMatch(g->g.id().equals(t.goalId())&&!g.archived())));focus.setOnAction(e->openPlannedTaskFocus(t.id()));
-            MenuButton more=new MenuButton("⋯");more.getStyleClass().add("secondary");more.setAccessibleText(tr("Editar")+" / "+tr("Excluir"));MenuItem editItem=new MenuItem(tr("Editar"));editItem.setDisable(!tasksWritable);editItem.setOnAction(e->edit.fire());MenuItem deleteItem=new MenuItem(tr("Excluir"));deleteItem.setDisable(!tasksWritable);deleteItem.setOnAction(e->delete.fire());more.getItems().addAll(editItem,deleteItem);
+            Button focus=new Button();focus.setGraphic(actionGlyph("play-circle",effectiveAccent()));focus.getStyleClass().addAll("secondary","task-card-action");focus.setTooltip(new Tooltip(tr("Abrir foco")));focus.setAccessibleText(tr("Abrir foco"));focus.setDisable(t.done()||locked()||resting||!sessionsWritable||!goalsWritable||(t.goalId()!=null&&goals.stream().noneMatch(g->g.id().equals(t.goalId())&&!g.archived())));focus.setOnAction(e->openPlannedTaskFocus(t.id()));
+            Button more=new Button();more.setGraphic(actionGlyph("ellipsis",preferences.light()?"#475569":"#b8bdca"));more.getStyleClass().addAll("secondary","task-card-action");more.setAccessibleText(tr("Editar")+" / "+tr("Excluir"));more.setTooltip(new Tooltip(tr("Editar")+" / "+tr("Excluir")));
+            MenuItem editItem=new MenuItem(tr("Editar"),filterGlyph("edit",effectiveAccent()));editItem.setDisable(!tasksWritable);editItem.setOnAction(e->edit.fire());MenuItem deleteItem=new MenuItem(tr("Excluir"),filterGlyph("trash",filterColor("ALTA")));deleteItem.getStyleClass().add("task-delete-item");deleteItem.setDisable(!tasksWritable);deleteItem.setOnAction(e->delete.fire());ContextMenu menu=new ContextMenu(editItem,deleteItem);menu.getStyleClass().add("task-card-menu");more.setOnAction(e->{if(menu.isShowing())menu.hide();else menu.show(more,javafx.geometry.Side.BOTTOM,0,4);});
             header.getChildren().addAll(done,categoryIcon(t.category()),title,focus,more); card.getChildren().add(header);
             if(!t.description().isBlank()) card.getChildren().add(label(t.description(),"muted"));
             String due=t.due()==null ? tr("Sem prazo") : t.due().format(DateTimeFormatter.ofPattern(isEnglishUi()?"MM/dd/yyyy":"dd/MM/yyyy",uiLocale()));
-            FlowPane tags=new FlowPane(8,6, planningTag(categoryName(t.category()),"muted"),planningTag(goalName(t.goalId()),"muted"),planningTag(tr("Prioridade: ")+tr(t.priority().name()),t.priority()==TaskStore.Priority.ALTA ? "task-overdue":"muted"),planningTag((overdue(t)?tr("Atrasada")+" · ":"")+due,overdue(t)?"task-overdue":"muted"), planningTag(sessions.stream().filter(x -> t.id().equals(x.taskId())).count() + " pomodoros", "muted")); tags.setAlignment(Pos.CENTER_LEFT);
+            var categoryEntry=categories.get(t.category());String categoryColor=categoryEntry==null?(preferences.light()?"#64748b":"#94a3b8"):categoryEntry.color();
+            FlowPane tags=new FlowPane(7,6,
+                taskDetailChip(categoryName(t.category()),categoryChoiceGraphic(t.category()),"category"),
+                taskDetailChip(goalName(t.goalId()),filterGlyph("target",effectiveAccent()),"goal"),
+                taskDetailChip(priorityCaption(t.priority().name()),filterGlyph("filter-flag",filterColor(t.priority().name())),t.priority().name().toLowerCase(Locale.ROOT)),
+                taskDetailChip((overdue(t)?tr("Atrasada")+" · ":"")+due,filterGlyph("active-days",overdue(t)?filterColor("ALTA"):categoryColor),overdue(t)?"alta":"date"),
+                taskDetailChip(sessions.stream().filter(x -> t.id().equals(x.taskId())).count()+" "+updateText("pomodoros","pomodoros"),filterGlyph("focus",effectiveAccent()),"focus"));tags.setAlignment(Pos.CENTER_LEFT);
             card.getChildren().add(tags); list.getChildren().add(card); CardAnimations.enter(card, list.getChildren().size()-1);
         }
     }
@@ -1408,24 +1576,25 @@ public final class Main extends Application {
                 List<PlanningTemplates.Template> personal;
                 try{personal=personalTemplates.load();}catch(java.io.IOException ex){error.setText(updateText("Não foi possível carregar os modelos.","Unable to load templates."));showForm.run();return;}
                 browsing.set(true);modes.selectToggle(model);
-                VBox browser=taskEditorTemplates(personal,t->{title.setText(t.name());desc.setText(t.description());category.setValue(categories.resolve(t.category()));showForm.run();});
+                VBox browser=taskEditorTemplates(false,personal,t->{title.setText(t.name());desc.setText(t.description());category.setValue(categories.resolve(t.category()));showForm.run();});
                 content.getChildren().setAll(browser);
             });
         } else pane.setContent(scroll);
         pane.lookupButton(save).disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(() -> browsing.get()||title.getText().isBlank(), title.textProperty(),browsing));
         pane.lookupButton(save).setVisible(true);
+        neutralSaveButton((Button)pane.lookupButton(save));
         pane.lookupButton(save).addEventFilter(javafx.event.ActionEvent.ACTION,e -> { String value=title.getText().strip(); if(value.isEmpty() || value.length()>120 || desc.getText().length()>2000) { error.setText(tr("Título obrigatório, até 120 caracteres; descrição até 2000.")); e.consume(); return; }
             var task=new TaskStore.Task(existing==null?UUID.randomUUID():existing.id(),value,desc.getText().strip(),goal.getValue().id(),due.getValue(),(TaskStore.Priority)priorities.getSelectedToggle().getUserData(),existing!=null&&existing.done(),category.getValue()); var next=new ArrayList<>(tasks); if(existing==null) next.add(task); else next.set(next.indexOf(existing),task); if(!commitTasks(next)) e.consume(); });
         if(showThemedDialog(dialog).orElse(ButtonType.CANCEL)==save) { if(existing==null){taskFilter="Pendentes";taskSearch="";} showPage("Tarefas"); }
     }
 
     private StackPane taskEditorModeIcon(String kind){
-        var glyph=settingsGlyph(kind,effectiveAccent());
+        var glyph=settingsGlyph(kind,effectiveAccent());glyph.getStyleClass().add("task-small-glyph");
         double width=glyph.getLayoutBounds().getWidth(),height=glyph.getLayoutBounds().getHeight();
         double scale=10.0/Math.max(1,Math.max(width,height));glyph.setScaleX(scale);glyph.setScaleY(scale);
         StackPane icon=new StackPane(glyph);icon.setMinSize(12,12);icon.setPrefSize(12,12);icon.setMaxSize(12,12);return icon;
     }
-    private VBox taskEditorTemplates(List<PlanningTemplates.Template> personal,java.util.function.Consumer<PlanningTemplates.Template> apply){
+    private VBox taskEditorTemplates(boolean forGoals,List<PlanningTemplates.Template> personal,java.util.function.Consumer<PlanningTemplates.Template> apply){
         String[] selected={null};
         Button back=new Button(updateText("‹ Voltar","‹ Back"));back.getStyleClass().addAll("secondary","task-editor-template-back");
         Label heading=label(updateText("Escolher categoria","Choose category"),"task-editor-section-title");
@@ -1442,7 +1611,7 @@ public final class Main extends Application {
                 GridPane grid=new GridPane();grid.setHgap(8);grid.setVgap(8);
                 for(int i=0;i<2;i++){ColumnConstraints col=new ColumnConstraints();col.setPercentWidth(50);col.setHgrow(Priority.ALWAYS);grid.getColumnConstraints().add(col);}
                 var ids=new ArrayList<>(categories.ids());ids.add(CategoryCatalog.NONE);int index=0;
-                for(String id:ids){int count=availableTemplates(false,id,"",personal).size();if(count==0)continue;
+                for(String id:ids){int count=availableTemplates(forGoals,id,"",personal).size();if(count==0)continue;
                     StackPane icon=categoryIcon(id);icon.setMinSize(34,34);icon.setPrefSize(34,34);icon.setMaxSize(34,34);
                     VBox details=new VBox(3,label(categoryName(id),"task-editor-section-title"),label(count+updateText(" modelos"," templates"),"muted"));HBox.setHgrow(details,Priority.ALWAYS);
                     HBox line=new HBox(8,icon,details,label("›","muted"));line.setAlignment(Pos.CENTER_LEFT);
@@ -1451,7 +1620,7 @@ public final class Main extends Application {
                 }
                 rows.getChildren().add(grid);
             }else{
-                for(var t:availableTemplates(false,selected[0],search.getText(),personal)){
+                for(var t:availableTemplates(forGoals,selected[0],search.getText(),personal)){
                     boolean custom=personal.contains(t);String name=custom?t.name():tr(t.name());String description=custom?t.description():tr(t.description());
                     Label details=label(description,"muted");details.setWrapText(true);VBox text=new VBox(3,label(name,"task-editor-section-title"),label(categoryName(t.category()),"muted"),details);text.setMinWidth(0);HBox.setHgrow(text,Priority.ALWAYS);
                     Button choose=new Button(updateText("Usar","Use"));choose.getStyleClass().add("secondary");choose.setOnAction(e->apply.accept(new PlanningTemplates.Template(name,categories.resolve(t.category()),description,t.target(),t.period())));
@@ -1493,6 +1662,9 @@ public final class Main extends Application {
     }
 
     private VBox dashboardMetric(String name, Label value, String kind, String color) {
+        return dashboardMetric(name,value,kind,color,false);
+    }
+    private VBox dashboardMetric(String name, Label value, String kind, String color, boolean compact) {
         VBox card=panel(); card.getStyleClass().add("dashboard-metric");
         card.setPadding(new Insets(14));card.setSpacing(9);card.setMinWidth(0);card.setPrefWidth(230);
         HBox.setHgrow(card,Priority.ALWAYS);
@@ -1504,7 +1676,14 @@ public final class Main extends Application {
         var header=new HBox(9,tile,title);header.setAlignment(Pos.CENTER_LEFT);
         value.getStyleClass().addAll("metric-value","dashboard-metric-value");
         value.setStyle("-fx-text-fill: "+ink+";");value.setMinWidth(0);value.setWrapText(true);
-        card.getChildren().addAll(header,value);return card;
+        if(compact){
+            card.getStyleClass().add("dashboard-metric-compact");card.setPadding(new Insets(11,12,11,12));
+            title.setWrapText(false);Tooltip.install(title,new Tooltip(title.getText()));
+            value.setWrapText(false);value.setMinWidth(Region.USE_PREF_SIZE);
+            tile.setMinSize(30,30);tile.setPrefSize(30,30);tile.setMaxSize(30,30);
+            header.setSpacing(7);header.getChildren().add(value);card.getChildren().add(header);
+        } else card.getChildren().addAll(header,value);
+        return card;
     }
     private VBox metric(String name, Label value) {
         if(value.getParent() instanceof Pane p) p.getChildren().remove(value);
@@ -1525,20 +1704,36 @@ public final class Main extends Application {
         card.getChildren().add(header);return card;
     }
     private VBox statisticsMetric(String name,long value,long prior,java.util.function.LongFunction<String> format,String kind,String color) {
-        VBox card=dashboardMetric(name,DashboardMotion.counter(value,format),kind,color);
+        VBox card=dashboardMetric(name,DashboardMotion.counter(value,format),kind,color,true);
+        card.getStyleClass().add("statistics-metric-compact");
         long delta=value-prior;
         String change=delta==0?tr("Sem mudança"):(delta>0?"↑ +":"↓ −")+format.apply(Math.abs(delta));
         var trend=label(change,"statistics-trend");
         trend.getStyleClass().add(delta>0?"statistics-up":delta<0?"statistics-down":"muted");
         var before=label(tr("Antes: ")+format.apply(prior),"muted"); before.getStyleClass().add("statistics-caption");
-        var footer=new VBox(3,trend,before);card.getChildren().add(footer);
+        trend.setMinWidth(0);trend.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(trend,Priority.ALWAYS);
+        before.setWrapText(false);before.setMinWidth(Region.USE_PREF_SIZE);
+        var footer=new HBox(8,trend,before);footer.setAlignment(Pos.CENTER_LEFT);footer.setMinWidth(0);
+        footer.getStyleClass().add("statistics-comparison-row");
+        card.getChildren().addAll(new Separator(),footer);
         Tooltip.install(footer,new Tooltip(tr("Período anterior: ")+format.apply(prior)+". Comparação pelo mesmo número de dias decorridos, limitada à duração do período anterior."));
         return card;
+    }
+    // Both dashboard tabs share deterministic equal-width metric columns.
+    private GridPane dashboardMetricRow(VBox... cards) {
+        var grid=new GridPane();grid.setHgap(10);grid.setMinWidth(0);grid.setMaxWidth(Double.MAX_VALUE);
+        for(int i=0;i<cards.length;i++){
+            var col=new ColumnConstraints();col.setPercentWidth(100.0/cards.length);col.setHgrow(Priority.ALWAYS);col.setFillWidth(true);
+            grid.getColumnConstraints().add(col);
+            var card=cards[i];card.setMinWidth(0);card.setMaxWidth(Double.MAX_VALUE);card.setMaxHeight(Double.MAX_VALUE);
+            grid.add(card,i,0);GridPane.setFillHeight(card,true);GridPane.setFillWidth(card,true);
+        }
+        return grid;
     }
     private void dashboardAnalytics(){
         if(!sessionsWritable){content.getChildren().add(label(tr("Histórico indisponível; estatísticas não calculadas."),"task-overdue"));return;}
         var today=LocalDate.now(); var zone=ZoneId.systemDefault();
-        var periods=new FlowPane(5,6);periods.getStyleClass().add("dashboard-periods");periods.setAlignment(Pos.CENTER_LEFT);
+        var periods=new HBox(5);periods.getStyleClass().add("dashboard-periods");periods.setAlignment(Pos.CENTER_LEFT);
         var group=new ToggleGroup();
         var periodButtons=new EnumMap<StatisticsMetrics.Range,ToggleButton>(StatisticsMetrics.Range.class);
         for(var option:StatisticsMetrics.Range.values()) {
@@ -1553,9 +1748,18 @@ public final class Main extends Application {
         Tooltip.install(previous,new Tooltip(tr("Período anterior")));Tooltip.install(next,new Tooltip(tr("Próximo período")));
         for(var button:List.of(previous,next,now))button.getStyleClass().add("dashboard-date-action");
         var periodLabel=label("","section-title");var results=new VBox(10);
-        var controls=new FlowPane(8,8,previous,periodLabel,next,now);controls.setAlignment(Pos.CENTER_LEFT);
-        var calendarHolder = new VBox();
-        content.getChildren().addAll(periods,controls,results,calendarHolder);
+        periodLabel.setWrapText(false);periodLabel.setMinWidth(0);
+        periodLabel.setStyle("-fx-font-size: 13px;");
+        var controls=new HBox(5,previous,periodLabel,next,now);controls.setAlignment(Pos.CENTER_RIGHT);controls.setMinWidth(0);
+        var toolbar=new GridPane();toolbar.setHgap(8);toolbar.setVgap(0);toolbar.setMinWidth(0);toolbar.setMaxWidth(Double.MAX_VALUE);
+        toolbar.getStyleClass().add("statistics-period-toolbar");
+        var leftColumn=new ColumnConstraints();leftColumn.setHgrow(Priority.NEVER);leftColumn.setMinWidth(Region.USE_PREF_SIZE);
+        var rightColumn=new ColumnConstraints();rightColumn.setHgrow(Priority.ALWAYS);rightColumn.setMinWidth(0);rightColumn.setFillWidth(true);
+        toolbar.getColumnConstraints().addAll(leftColumn,rightColumn);
+        toolbar.add(periods,0,0);toolbar.add(controls,1,0);
+        GridPane.setValignment(periods,javafx.geometry.VPos.CENTER);GridPane.setValignment(controls,javafx.geometry.VPos.CENTER);
+        Tooltip dateHint=new Tooltip();dateHint.textProperty().bind(periodLabel.textProperty());Tooltip.install(periodLabel,dateHint);
+        content.getChildren().addAll(toolbar,results);
         Runnable render=()->{
             results.getChildren().clear();var from=statsRange.start(statsDate);var end=statsRange.shift(from,1);var prior=statsRange.shift(from,-1);
             var until=end.isAfter(today.plusDays(1))?today.plusDays(1):end;
@@ -1564,7 +1768,7 @@ public final class Main extends Application {
             var selected=StatisticsMetrics.between(sessions,from,until,zone);var old=StatisticsMetrics.between(sessions,prior,priorEnd,zone);
             var t=StatisticsMetrics.total(selected,zone);var p=StatisticsMetrics.total(old,zone);
             var fmt=DateTimeFormatter.ofPattern(isEnglishUi()?"MM/dd/yyyy":"dd/MM/yyyy",uiLocale());periodLabel.setText(statsRange==StatisticsMetrics.Range.DAY?from.format(fmt):from.format(fmt)+" — "+end.minusDays(1).format(fmt));next.setDisable(end.isAfter(today));
-            var cards=dashboardResponsiveRow(3,570,
+            var cards=dashboardMetricRow(
                 statisticsMetric("Pomodoros",t.count(),p.count(),Long::toString,"focus","#a78bfa"),
                 statisticsMetric(tr("Tempo de foco"),t.minutes(),p.minutes(),this::formatMinutes,"clock","#38bdf8"),
                 statisticsMetric(tr("Dias produtivos"),t.activeDays(),p.activeDays(),Long::toString,"active-days","#4ade80"));
@@ -1627,9 +1831,7 @@ public final class Main extends Application {
             if(goalsWritable && pc.periods()>0)compliance.getChildren().add(label(tr("Anterior: ")+pc.achieved()+tr(" de ")+pc.periods()+" metas · "+Math.round(100.0*pc.achieved()/pc.periods())+"%","muted"));
             Tooltip.install(compliance,new Tooltip(tr("Somente períodos completos de objetivos ativos, com meta conhecida e sem alteração no período. Arquivamentos antigos não têm data registrada.")));
             results.getChildren().add(compliance);
-            calendarHolder.getChildren().setAll(consistencyCalendar(statsDate.getYear(),today,zone));
             for (var section : results.getChildren()) DashboardMotion.reveal(section,180);
-            DashboardMotion.reveal(calendarHolder.getChildren().get(0),280);
         };
         periodButtons.forEach((option,toggle)->toggle.setOnAction(e->{
             toggle.setSelected(true);
@@ -1638,9 +1840,9 @@ public final class Main extends Application {
     }
     private VBox consistencyCalendar(int year,LocalDate today,ZoneId zone){
         var box=panel(); box.getStyleClass().add("consistency-card");
+        box.setPadding(new Insets(13,16,13,16));
         var yearLabel=label(Integer.toString(year),"muted");
-        var heading=new HBox(10,label(tr("Consistência"),"section-title"),new Region(),yearLabel);
-        HBox.setHgrow(heading.getChildren().get(1),Priority.ALWAYS); heading.setAlignment(Pos.CENTER_LEFT);
+        var heading=dashboardSectionHeader("Consistência","active-days","#a78bfa",yearLabel);
         box.getChildren().add(heading);
         Tooltip.install(heading,new Tooltip("Cada bloco representa um dia. A intensidade da cor indica o tempo de foco. Clique para consultar os pomodoros."));
         var first=LocalDate.of(year,1,1);var end=first.plusYears(1);var grid=new GridPane();grid.setHgap(3);grid.setVgap(3);
@@ -1775,71 +1977,97 @@ public final class Main extends Application {
     }
 
     private void historyPage() {
-        if (!sessionsWritable) content.getChildren().add(label(tr("Histórico indisponível. Arquivo original preservado."), "task-overdue"));
-        ComboBox<String> period = ModernInputs.combo();
-        period.getItems().addAll("Todos", "Hoje", "Esta semana", "Este mês", "Este ano"); period.setValue("Todos"); localizeChoices(period);
-        ComboBox<GoalChoice> goal = ModernInputs.combo();
-        goal.getItems().addAll(new GoalChoice(null, tr("Todos os objetivos")), new GoalChoice(null, tr("Sem objetivo")));
-        Map<UUID,String> names = new LinkedHashMap<>();
-        for (var x : sessions) if (x.goalId()!=null) names.put(x.goalId(), x.goalName());
-        for (var g : goals) names.put(g.id(),g.name());
-        names.forEach((id,name) -> goal.getItems().add(new GoalChoice(id,name))); goal.getSelectionModel().selectFirst();
-        TextField search = new TextField(); search.setPromptText(tr("Buscar objetivo ou tarefa...")); HBox.setHgrow(search, Priority.ALWAYS);
+        if (!sessionsWritable) { content.getChildren().add(label(tr("Histórico indisponível. Arquivo original preservado."), "task-overdue")); return; }
+        ComboBox<String> period=ModernInputs.combo();
+        Map<String,String> periods=new LinkedHashMap<>();
+        periods.put("all",updateText("Todos os períodos","All periods")); periods.put("today",tr("Hoje")); periods.put("yesterday",updateText("Ontem","Yesterday")); periods.put("week",tr("Esta semana")); periods.put("month",tr("Este mês")); periods.put("7",updateText("Últimos 7 dias","Last 7 days")); periods.put("30",updateText("Últimos 30 dias","Last 30 days")); periods.put("year",tr("Este ano")); periods.put("custom",updateText("Personalizado","Custom range"));
+        period.getItems().setAll(periods.keySet()); period.setValue("all"); iconChoices(period,v->filterGlyph("active-days",effectiveAccent()),periods::get);
+        ComboBox<GoalChoice> goal=ModernInputs.combo();
+        goal.getItems().addAll(new GoalChoice(null,tr("Todos os objetivos")),new GoalChoice(null,tr("Sem objetivo")));
+        Map<UUID,String> names=new LinkedHashMap<>();
+        for(var x:sessions) if(x.goalId()!=null) names.put(x.goalId(),x.goalName());
+        for(var g:goals) names.put(g.id(),g.name());
+        names.forEach((id,name)->goal.getItems().add(new GoalChoice(id,name))); goal.getSelectionModel().selectFirst();
         ComboBox<String> categoryFilter=categoryChoices(true,CategoryCatalog.ALL);
-        HBox filters = new HBox(10,period,goal,search);
-        VBox rows = new VBox(10); Label summary = label("", "section-title");
-        ComboBox<Integer> pageSize = ModernInputs.combo();
-        pageSize.getItems().setAll(10, 20, 50, 100); pageSize.setValue(20);
-        Button previous = new Button(tr("‹ Anterior")), next = new Button(tr("Próxima ›"));
-        previous.getStyleClass().add("secondary"); next.getStyleClass().add("secondary");
-        Label pageInfo = label("", "muted"), rangeInfo = label("", "muted");
-        Region spacer = new Region(); HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox pagination = new HBox(10, label(tr("Registros por página"), "muted"), pageSize, spacer, previous, pageInfo, next);
-        pagination.setAlignment(Pos.CENTER_LEFT);
-        int[] page = {0};
-        java.util.concurrent.atomic.AtomicReference<List<SessionStore.FocusSession>> matches = new java.util.concurrent.atomic.AtomicReference<>(List.of());
-        Runnable renderPage = () -> {
-            var filtered = matches.get(); int size = pageSize.getValue();
-            int pages = Math.max(1, (int)((filtered.size() + (long)size - 1) / size));
-            page[0] = Math.max(0, Math.min(page[0], pages - 1));
-            int from = page[0] * size, to = Math.min(filtered.size(), from + size);
-            pageInfo.setText(tr("Página ") + (page[0]+1) + tr(" de ") + pages);
-            rangeInfo.setText(filtered.isEmpty() ? tr("0 registros") : tr("Exibindo ") + (from+1) + "–" + to + tr(" de ") + filtered.size() + tr(" registros"));
-            previous.setDisable(page[0] == 0); next.setDisable(page[0] >= pages - 1);
-            rows.getChildren().forEach(ViewportMotion::cancel);
-            rows.getChildren().clear();
-            if (filtered.isEmpty()) rows.getChildren().add(label(tr("Nenhuma sessão encontrada."), "muted"));
-            var fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
-            int animationIndex = 0;
-            for (var x : filtered.subList(from, to)) {
-                String category = historyCategory(x);
-                VBox card = panel();
-                VBox info = new VBox(5, label(x.goalName(),"section-title"), label(x.taskName()+" · "+x.minutes()+tr(" min de foco"), "muted"));
-                HBox.setHgrow(info, Priority.ALWAYS);
-                HBox header = new HBox(12, categoryIcon(category), info, planningTag(categoryName(category),"muted"));
-                header.setAlignment(Pos.CENTER_LEFT);
-                card.getChildren().addAll(header,label(tr("Início: ")+fmt.format(x.startedAt())+tr("   |   Fim: ")+fmt.format(x.completedAt()),"muted"));
-                rows.getChildren().add(card);
-                CardAnimations.enter(card, animationIndex++);
+        TextField search=new TextField(); search.setPromptText(tr("Buscar objetivo ou tarefa..."));
+        StackPane searchBox=new StackPane(search); searchBox.getStyleClass().add("task-search-box"); search.getStyleClass().add("task-search-input");
+        var magnifier=filterGlyph("search",preferences.light()?"#64748b":"#94a3b8"); magnifier.setMouseTransparent(true); StackPane.setAlignment(magnifier,Pos.CENTER_LEFT); StackPane.setMargin(magnifier,new Insets(0,0,0,11)); searchBox.getChildren().add(magnifier); searchBox.setMaxWidth(Double.MAX_VALUE);
+        period.setPrefWidth(185); goal.setPrefWidth(205); categoryFilter.setPrefWidth(205);
+        Button clear=new Button(); clear.setGraphic(filterGlyph("reset",effectiveAccent())); clear.getStyleClass().add("secondary"); clear.setAccessibleText(updateText("Limpar filtros","Clear filters")); clear.setTooltip(new Tooltip(clear.getAccessibleText()));
+        FlowPane filters=new FlowPane(8,8,period,goal,categoryFilter,clear); filters.setAlignment(Pos.CENTER_LEFT); filters.setMinWidth(0);
+        LocalDate today=LocalDate.now();
+        LocalDate earliest=sessions.stream().map(x->x.completedAt().atZone(ZoneId.systemDefault()).toLocalDate()).min(LocalDate::compareTo).orElse(today);
+        LocalDate latest=sessions.stream().map(x->x.completedAt().atZone(ZoneId.systemDefault()).toLocalDate()).max(LocalDate::compareTo).orElse(today);
+        LocalDate min=earliest.isBefore(today.minusYears(100))?earliest:today.minusYears(100), max=latest.isAfter(today)?latest:today;
+        var dateFrom=new ModernInputs.DateField(today.minusDays(29),uiLocale(),min,max,true,this::themeSheets);
+        var dateTo=new ModernInputs.DateField(today,uiLocale(),min,max,true,this::themeSheets);
+        Label dateError=label("","task-overdue");
+        HBox dates=new HBox(10,taskEditorField(updateText("Data inicial","Start date"),dateFrom),taskEditorField(updateText("Data final","End date"),dateTo));
+        VBox custom=new VBox(5,dates,dateError); custom.setVisible(false); custom.setManaged(false);
+        Label count=new Label("0"), total=new Label("0h 00m"), average=new Label("—");
+        GridPane metrics=dashboardMetricRow(dashboardMetric("Pomodoros",count,"focus","#a78bfa",true),dashboardMetric(tr("Tempo de foco"),total,"clock","#38bdf8",true),dashboardMetric(updateText("Média por sessão","Average session"),average,"active-days","#4ade80",true));
+        VBox rows=new VBox(8); ComboBox<Integer> pageSize=ModernInputs.combo(); pageSize.getItems().setAll(10,20,50,100); pageSize.setValue(20);
+        Button previous=new Button("‹"), next=new Button("›"); previous.getStyleClass().add("secondary"); next.getStyleClass().add("secondary"); previous.setAccessibleText(tr("‹ Anterior")); next.setAccessibleText(tr("Próxima ›"));
+        Label pageInfo=label("","muted"),rangeInfo=label("","muted"); Region spacer=new Region(); HBox.setHgrow(spacer,Priority.ALWAYS);
+        HBox pagination=new HBox(8,rangeInfo,spacer,label(tr("Registros por página"),"muted"),pageSize,previous,pageInfo,next); pagination.setAlignment(Pos.CENTER_LEFT);
+        int[] page={0}; boolean[] resetting={false};
+        var matches=new java.util.concurrent.atomic.AtomicReference<List<SessionStore.FocusSession>>(List.of());
+        Map<UUID,String> categoryCache=new HashMap<>();
+        var dayFormat=DateTimeFormatter.ofPattern(isEnglishUi()?"MMM d, yyyy":"dd/MM/yyyy",uiLocale());
+        var timeFormat=DateTimeFormatter.ofPattern(isEnglishUi()?"h:mm a":"HH:mm",uiLocale()).withZone(ZoneId.systemDefault());
+        Runnable renderPage=()->{
+            var filtered=matches.get(); int size=pageSize.getValue(); int pages=Math.max(1,(int)((filtered.size()+(long)size-1)/size));
+            page[0]=Math.max(0,Math.min(page[0],pages-1)); int from=page[0]*size,to=Math.min(filtered.size(),from+size);
+            pageInfo.setText((page[0]+1)+" / "+pages); rangeInfo.setText(filtered.isEmpty()?tr("0 registros"):(from+1)+"–"+to+updateText(" de "," of ")+filtered.size());
+            previous.setDisable(page[0]==0); next.setDisable(page[0]>=pages-1);
+            rows.getChildren().forEach(ViewportMotion::cancel); rows.getChildren().clear();
+            if(filtered.isEmpty()) {rows.getChildren().add(label(tr("Nenhuma sessão encontrada."),"muted"));return;}
+            Map<LocalDate,long[]> daily=new HashMap<>();
+            for(var x:filtered){var day=x.completedAt().atZone(ZoneId.systemDefault()).toLocalDate();long[] stat=daily.computeIfAbsent(day,k->new long[2]);stat[0]++;stat[1]+=x.minutes();}
+            LocalDate last=null;
+            for(var x:filtered.subList(from,to)){
+                var day=x.completedAt().atZone(ZoneId.systemDefault()).toLocalDate();
+                if(!day.equals(last)){
+                    String heading=day.equals(LocalDate.now())?tr("Hoje")+" · "+day.format(dayFormat):day.equals(LocalDate.now().minusDays(1))?updateText("Ontem","Yesterday")+" · "+day.format(dayFormat):day.format(dayFormat);
+                    long[] stat=daily.get(day);Region gap=new Region();HBox.setHgrow(gap,Priority.ALWAYS);
+                    HBox group=new HBox(7,filterGlyph("active-days",effectiveAccent()),label(heading,"section-title"),gap,label(stat[0]+updateText(" sessões · "," sessions · ")+formatMinutes(stat[1]),"muted"));group.setAlignment(Pos.CENTER_LEFT);group.setPadding(new Insets(8,2,2,2));rows.getChildren().add(group);last=day;
+                }
+                String category=categoryCache.getOrDefault(x.id(),"Sem categoria");
+                String g=Objects.toString(x.goalName(),"").strip(),t=Objects.toString(x.taskName(),"").strip();
+                String title=!g.isBlank()?g:!t.isBlank()?t:updateText("Sessão livre","Free focus session");
+                VBox info=new VBox(3,label(title,"section-title"));info.setMinWidth(0);HBox.setHgrow(info,Priority.ALWAYS);
+                if(!g.isBlank()&&!t.isBlank()&&!g.equals(t))info.getChildren().add(label(t,"muted"));
+                Label duration=label(x.minutes()+" min","section-title");duration.setStyle("-fx-text-fill: "+effectiveAccent()+";"); duration.setWrapText(false);
+                VBox durationBox=new VBox(3,duration,label(updateText("1 pomodoro","1 pomodoro"),"muted"));durationBox.setAlignment(Pos.CENTER_RIGHT);
+                HBox header=new HBox(10,categoryIcon(category),info,durationBox);header.setAlignment(Pos.CENTER_LEFT);
+                Region gap=new Region();HBox.setHgrow(gap,Priority.ALWAYS);
+                String start=timeFormat.format(x.startedAt()),end=timeFormat.format(x.completedAt());
+                if(!x.startedAt().atZone(ZoneId.systemDefault()).toLocalDate().equals(day))start=x.startedAt().atZone(ZoneId.systemDefault()).toLocalDate().format(dayFormat)+" "+start;
+                HBox footer=new HBox(7,taskDetailChip(categoryName(category),categoryChoiceGraphic(category),"category"),gap,filterGlyph("clock",preferences.light()?"#64748b":"#94a3b8"),label(start+" – "+end,"muted"));footer.setAlignment(Pos.CENTER_LEFT);
+                VBox card=panel();card.setPadding(new Insets(11,14,11,14));card.setSpacing(7);card.getChildren().addAll(header,footer);rows.getChildren().add(card);
             }
         };
-        Runnable render = () -> {
-            LocalDate today = LocalDate.now(); String q = search.getText().strip().toLowerCase(Locale.ROOT);
-            var filtered = sessions.stream().filter(x -> {
-                LocalDate d = x.completedAt().atZone(ZoneId.systemDefault()).toLocalDate();
-                return switch(period.getValue()) { case "Hoje" -> d.equals(today); case "Esta semana" -> weekSession(x); case "Este mês" -> YearMonth.from(d).equals(YearMonth.from(today)); case "Este ano" -> d.getYear()==today.getYear(); default -> true; };
-            }).filter(x -> goal.getSelectionModel().getSelectedIndex()==0 || Objects.equals(x.goalId(),goal.getValue().id()))
-              .filter(x -> matchesCategory(categoryFilter.getValue(),historyCategory(x)))
-              .filter(x -> (x.goalName()+" "+x.taskName()+" "+categoryName(historyCategory(x))).toLowerCase(Locale.ROOT).contains(q))
-              .sorted(Comparator.comparing(SessionStore.FocusSession::completedAt).reversed()).toList();
-            summary.setText(filtered.size()+" pomodoros · "+formatMinutes(filtered.stream().mapToLong(SessionStore.FocusSession::minutes).sum()));
-            matches.set(filtered); page[0] = 0; renderPage.run();
+        Runnable render=()->{
+            if(resetting[0])return;
+            LocalDate now=LocalDate.now(); String q=search.getText().strip().toLowerCase(Locale.ROOT); String range=period.getValue();
+            boolean customSelected="custom".equals(range);custom.setVisible(customSelected);custom.setManaged(customSelected);
+            LocalDate a=dateFrom.getValue(),b=dateTo.getValue();boolean invalid=customSelected&&(a==null||b==null||a.isAfter(b));
+            dateError.setText(invalid?updateText("Informe um intervalo de datas válido.","Enter a valid date range."):"");dateError.setVisible(invalid);dateError.setManaged(invalid);
+            categoryCache.clear();for(var x:sessions)categoryCache.put(x.id(),historyCategory(x));
+            var filtered=sessions.stream().filter(x->{
+                if(invalid)return false;LocalDate d=x.completedAt().atZone(ZoneId.systemDefault()).toLocalDate();
+                return switch(range){case "today"->d.equals(now);case "yesterday"->d.equals(now.minusDays(1));case "week"->!d.isBefore(now.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))&&!d.isAfter(now);case "month"->YearMonth.from(d).equals(YearMonth.from(now));case "year"->d.getYear()==now.getYear();case "7"->!d.isBefore(now.minusDays(6))&&!d.isAfter(now);case "30"->!d.isBefore(now.minusDays(29))&&!d.isAfter(now);case "custom"->!d.isBefore(a)&&!d.isAfter(b);default->true;};
+            }).filter(x->goal.getSelectionModel().getSelectedIndex()==0||Objects.equals(x.goalId(),goal.getValue().id()))
+            .filter(x->matchesCategory(categoryFilter.getValue(),categoryCache.get(x.id())))
+            .filter(x->(Objects.toString(x.goalName(),"")+" "+Objects.toString(x.taskName(),"")+" "+categoryName(categoryCache.get(x.id()))).toLowerCase(Locale.ROOT).contains(q))
+            .sorted(Comparator.comparing(SessionStore.FocusSession::completedAt).reversed()).toList();
+            long minutes=filtered.stream().mapToLong(SessionStore.FocusSession::minutes).sum();count.setText(Integer.toString(filtered.size()));total.setText(formatMinutes(minutes));average.setText(filtered.isEmpty()?"—":Math.round((double)minutes/filtered.size())+" min");
+            matches.set(filtered);page[0]=0;renderPage.run();
         };
-        period.setOnAction(e -> render.run()); goal.setOnAction(e -> render.run()); categoryFilter.setOnAction(e -> render.run()); search.textProperty().addListener((o,a,b)->render.run());
-        previous.setOnAction(e -> { page[0]--; renderPage.run(); });
-        next.setOnAction(e -> { page[0]++; renderPage.run(); });
-        pageSize.setOnAction(e -> { page[0] = 0; renderPage.run(); });
-        content.getChildren().addAll(filters,categoryFilter,summary,pagination,rangeInfo,rows); render.run();
+        period.setOnAction(e->render.run());goal.setOnAction(e->render.run());categoryFilter.setOnAction(e->render.run());search.textProperty().addListener((o,a,b)->render.run());dateFrom.valueProperty().addListener((o,a,b)->render.run());dateTo.valueProperty().addListener((o,a,b)->render.run());
+        clear.setOnAction(e->{resetting[0]=true;try{period.setValue("all");goal.getSelectionModel().selectFirst();categoryFilter.setValue(CategoryCatalog.ALL);search.clear();dateFrom.setValue(LocalDate.now().minusDays(29));dateTo.setValue(LocalDate.now());}finally{resetting[0]=false;}render.run();});
+        previous.setOnAction(e->{page[0]--;renderPage.run();});next.setOnAction(e->{page[0]++;renderPage.run();});pageSize.setOnAction(e->{page[0]=0;renderPage.run();});
+        content.getChildren().addAll(searchBox,filters,custom,metrics,rows,pagination);render.run();
     }
 
     private boolean weekSession(SessionStore.FocusSession x) {
@@ -2011,8 +2239,8 @@ public final class Main extends Application {
         return goals.stream().filter(g -> g.id().equals(id)).map(g -> g.name() + (g.archived() ? tr(" (arquivado)") : "")).findFirst().orElse(tr("Objetivo indisponível"));
     }
     private void configureTimer() {
-        timer.getStyleClass().addAll("panel", "focus-panel"); timer.setPadding(new Insets(22));
-        timer.setAlignment(Pos.CENTER); timer.setMaxWidth(820); timer.setFillWidth(true); timer.setSpacing(14);
+        timer.getStyleClass().addAll("focus-panel", "focus-workspace-clean"); timer.setPadding(new Insets(12));
+        timer.setAlignment(Pos.CENTER); timer.setMaxWidth(820); timer.setFillWidth(true); timer.setSpacing(10);
         clock.getStyleClass().addAll("clock", "focus-clock"); timerState.getStyleClass().add("focus-status");
         activeLabel.getStyleClass().add("muted"); activeLabel.setWrapText(true); activeLabel.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         phaseLabel.getStyleClass().add("focus-phase");
@@ -2022,17 +2250,22 @@ public final class Main extends Application {
         start.setMinWidth(152); reset.setMinWidth(116);
         focusGoal.setMaxWidth(Double.MAX_VALUE); focusTask.setMaxWidth(Double.MAX_VALUE);
         focusGoal.setOnAction(e -> { if (!refreshingChoices) { refreshTaskChoices(); refreshFocusGoalSummary(); } });
-        VBox goalField = focusFieldCard("Objetivo", "target", "#8b5cf6", focusGoal);
-        VBox taskField = focusFieldCard("Tarefa (opcional)", "task", "#38bdf8", focusTask);
+        VBox goalField = new VBox(4,focusCaption("Objetivo", "target", "#8b5cf6"),focusGoal);
+        VBox taskField = new VBox(4,focusCaption("Tarefa (opcional)", "task", "#38bdf8"),focusTask);
         goalField.setMinWidth(0); taskField.setMinWidth(0);
         goalField.setPrefWidth(300); taskField.setPrefWidth(300);
-        HBox fields = new HBox(14,goalField,taskField); HBox.setHgrow(goalField,Priority.ALWAYS); HBox.setHgrow(taskField,Priority.ALWAYS);
+        ToggleButton gear=new ToggleButton(); gear.setGraphic(settingsGlyph("gear",effectiveAccent())); gear.getStyleClass().add("focus-settings-gear");
+        Label gearCaption=label(tr("Configurações"),"muted"); focusCaptions.put(gearCaption,"Configurações");
+        gear.accessibleTextProperty().bind(gearCaption.textProperty()); Tooltip gearTip=new Tooltip(); gearTip.textProperty().bind(gearCaption.textProperty()); gear.setTooltip(gearTip);
+        HBox fields = new HBox(10,goalField,taskField,gear); fields.setAlignment(Pos.BOTTOM_LEFT); HBox.setHgrow(goalField,Priority.ALWAYS); HBox.setHgrow(taskField,Priority.ALWAYS);
         focusDuration.setPrefWidth(112); breakDuration.setPrefWidth(112);
         focusDuration.valueProperty().addListener((o,a,b) -> { if (!locked() && !resting) prepare(false); });
         breakDuration.valueProperty().addListener((o,a,b) -> { if (!locked() && resting) prepare(true); });
-        VBox focusField = focusFieldCard("Foco · min", "focus", "#8b5cf6", focusDuration);
-        VBox restField = focusFieldCard("Descanso · min", "rest", "#14b8a6", breakDuration);
+        VBox focusField = new VBox(5,focusCaption("Foco · min", "focus", "#8b5cf6"),focusDuration);
+        VBox restField = new VBox(5,focusCaption("Descanso · min", "rest", "#14b8a6"),breakDuration);
         HBox durations = new HBox(18,focusField,restField); durations.setAlignment(Pos.CENTER);
+        durations.getStyleClass().add("focus-session-options");
+        durations.visibleProperty().bind(gear.selectedProperty()); durations.managedProperty().bind(gear.selectedProperty());
         var track = new javafx.scene.shape.Circle(108); track.getStyleClass().add("focus-ring-track");
         timerFullRing.getStyleClass().add("focus-ring-progress");
         timerArc.setType(javafx.scene.shape.ArcType.OPEN); timerArc.getStyleClass().add("focus-ring-progress");
@@ -2048,10 +2281,10 @@ public final class Main extends Application {
         floatingEnabled.setOnAction(e -> renderTimer());
         var floatingIcon = settingsGlyph("floating", "#94a3b8");
         floatingIcon.setScaleX(.72); floatingIcon.setScaleY(.72);
-        HBox floatingRow = new HBox(10, floatingIcon, floatingEnabled); floatingRow.getStyleClass().add("focus-floating"); floatingRow.setAlignment(Pos.CENTER);
-        focusGoalSummary.getStyleClass().add("panel"); focusGoalSummary.setPadding(new Insets(12));
-        focusGoalDetailsButton=new Button(tr("Ver detalhes")); focusGoalDetailsButton.getStyleClass().add("secondary");
-        timer.getChildren().addAll(fields,focusGoalSummary,durations,timerDial,timerState,activeLabel,buttons,new Separator(),floatingRow);
+        HBox floatingRow = new HBox(10, floatingIcon, floatingEnabled); floatingRow.getStyleClass().add("focus-floating-clean"); floatingRow.setAlignment(Pos.CENTER);
+        focusGoalSummary.getStyleClass().add("focus-compact-summary"); focusGoalSummary.setPadding(new Insets(0)); focusGoalSummary.setVisible(false); focusGoalSummary.setManaged(false);
+        focusGoalDetailsButton=new Button(tr("Ver detalhes")); focusGoalDetailsButton.getStyleClass().add("dashboard-inline-action");
+        timer.getChildren().addAll(fields,durations,focusGoalSummary,timerDial,timerState,activeLabel,buttons,floatingRow);
         ticker = new Timeline(new KeyFrame(Duration.millis(150), e -> tick())); ticker.setCycleCount(Animation.INDEFINITE);
         start.setOnAction(e -> {
             if (waitingRemoteFinish || !resting && !sessionsWritable) return;
@@ -2292,6 +2525,7 @@ public final class Main extends Application {
             case "cosmic" -> "M12 2 L14 9 L21 12 L14 15 L12 22 L10 15 L3 12 L10 9 Z M20 2 V7 M17.5 4.5 H22.5 M4 19 V23 M2 21 H6";
             case "snowflake" -> "M12 2 V22 M3.34 7 L20.66 17 M3.34 17 L20.66 7 M8 4 L12 8 L16 4 M8 20 L12 16 L16 20 M3.2 11 L8.1 9 L7.4 4.2 M16.6 19.8 L15.9 15 L20.8 13 M3.2 13 L8.1 15 L7.4 19.8 M16.6 4.2 L15.9 9 L20.8 11";
             case "fun" -> "M3 15 L3 11 L6 11 L6 8 L9 8 L9 5 L15 5 L15 8 L18 8 L18 11 L21 11 L21 18 L18 18 L18 20 L6 20 L6 18 L3 18 Z M8 13 L8 14 M16 13 L16 14 M10 16 L14 16";
+            case "gear" -> "M10 2 H14 L15 5 L18 6 L21 5 L23 9 L20 11 V13 L23 15 L21 19 L18 18 L15 19 L14 22 H10 L9 19 L6 18 L3 19 L1 15 L4 13 V11 L1 9 L3 5 L6 6 L9 5 Z M12 8 A4 4 0 1 1 11.99 8";
             case "appearance" -> "M12 3 C6 3 2 7 2 12 C2 17 6 21 11 21 L13 21 C15 21 16 19 15 17 C14 15 16 14 18 14 L20 14 C23 14 22 10 20 7 C18 4 15 3 12 3 M7 10 L7.1 10 M10 6.5 L10.1 6.5 M15 7 L15.1 7 M18 10 L18.1 10";
             case "motion" -> "M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z M20 2 L20 6 M18 4 L22 4";
             case "bell" -> "M4 17 L6 14 L6 9 C6 5 8 3 12 3 C16 3 18 5 18 9 L18 14 L20 17 Z M10 21 L14 21";
@@ -2307,7 +2541,16 @@ public final class Main extends Application {
             case "active-days" -> "M4 5 L20 5 L20 21 L4 21 Z M8 3 L8 7 M16 3 L16 7 M4 10 L20 10 M8 15 L11 18 L16 13";
             case "target" -> "M12 4 A8 8 0 1 1 11.99 4 M12 8 A4 4 0 1 1 11.99 8 M12 10 L12.1 10";
             case "clear-date" -> "M7 7 L17 17 M17 7 L7 17";
+            case "search" -> "M10 3 A7 7 0 1 1 9.99 3 M15 15 L21 21";
+            case "filter-check" -> "M4 12 L9 17 L20 6";
+            case "play-circle" -> "M12 2 A10 10 0 1 1 11.99 2 M10 8 L16 12 L10 16 Z";
+            case "arrow-right" -> "M4 12 H20 M14 6 L20 12 L14 18";
+            case "eye" -> "M2 12 C7 4 17 4 22 12 C17 20 7 20 2 12 Z M12 9 A3 3 0 1 1 11.99 9";
+            case "ellipsis" -> "M5 12 H5.2 M12 12 H12.2 M19 12 H19.2";
+            case "edit" -> "M4 16 L15 5 L19 9 L8 20 H4 Z M13 7 L17 11 M4 20 H20";
+            case "filter-flag" -> "M5 21 V3 M5 4 H19 L16 9 L19 14 H5";
             case "new-task" -> "M12 5 V19 M5 12 H19";
+            case "dashboard-stats" -> "M3 3 V21 H22 M7 17 V12 M12 17 V7 M17 17 V4";
             case "template-grid" -> "M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z";
             case "task" -> "M7 3 L17 3 L20 6 L20 21 L4 21 L4 3 Z M7 3 L7 8 L15 8 L15 3 M8 12 L16 12 M8 16 L13 16";
             case "focus" -> "M12 2 A10 10 0 1 1 11.99 2 M12 7 L12 12 L16 14 M12 2 L12 5";
@@ -2322,8 +2565,8 @@ public final class Main extends Application {
         var icon=new javafx.scene.shape.SVGPath(); icon.setContent(path); icon.setFill(javafx.scene.paint.Color.TRANSPARENT); icon.setStroke(javafx.scene.paint.Color.web(color)); icon.setStrokeWidth(1.7); icon.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND); icon.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND); return icon;
     }
     private VBox settingsCard(String title,String description,String kind,String color) {
-        VBox card=panel(); card.getStyleClass().add("settings-card");
-        var tile=new StackPane(settingsGlyph(kind,color)); tile.setMinSize(44,44); tile.setPrefSize(44,44); tile.setMaxSize(44,44); tile.setStyle("-fx-background-color: "+color+"22; -fx-background-radius: 12;");
+        VBox card=new VBox(10); card.setPadding(new Insets(4,0,12,0)); card.setMinWidth(0);
+        var tile=new StackPane(settingsGlyph(kind,color)); tile.setMinSize(34,34); tile.setPrefSize(34,34); tile.setMaxSize(34,34); tile.setStyle("-fx-background-color: "+color+"22; -fx-background-radius: 12;");
         var desc=label(tr(description),"muted"); desc.setWrapText(true);
         var heading=new VBox(4,label(tr(title),"section-title"),desc); HBox.setHgrow(heading,Priority.ALWAYS);
         var header=new HBox(12,tile,heading); header.setAlignment(Pos.CENTER_LEFT);
@@ -2335,7 +2578,49 @@ public final class Main extends Application {
     private HBox settingsField(String title,javafx.scene.Node field,String kind) {
         var row=new HBox(10,settingsGlyph(kind,"#94a3b8"),label(tr(title),"muted"),field); row.setAlignment(Pos.CENTER_LEFT); return row;
     }
+    private int settingsSection=0;
     private void notificationPage(){
+        String[] titles={updateText("Geral","General"),updateText("Aparência","Appearance"),updateText("Foco e descanso","Focus and break"),tr("Notificações"),tr("Sincronização"),tr("Dados e backup"),updateText("Sobre","About")};
+        String[] glyphs={"gear","appearance","clock","bell","floating","backup","info"};
+        String[] keywords={"idioma language português english bandeja tray janela window fechar close","tema theme claro escuro light dark cor color destaque accent neve snow fogo fire cósmico cosmic animações animation motion desempenho performance mascote slime pet","foco focus descanso break duração duration minutos minutes pomodoro padrão default","notificação notification som sound lembrete reminder tarefa task objetivo goal","sincronização sync parear pairing dispositivo device rede network qr automático automatic conflitos conflicts detalhes técnicos technical","backup restaurar restore exportar export csv histórico history pasta folder dados data limpeza wipe reset dump","versão version atualização update github release licença license"};
+        TextField search=new TextField();search.setPromptText(updateText("Buscar nas configurações...","Search settings..."));search.getStyleClass().add("task-search-input");
+        StackPane searchBox=new StackPane(search);searchBox.getStyleClass().add("task-search-box");
+        var magnifier=filterGlyph("search",preferences.light()?"#64748b":"#94a3b8");magnifier.setMouseTransparent(true);StackPane.setAlignment(magnifier,Pos.CENTER_LEFT);StackPane.setMargin(magnifier,new Insets(0,0,0,11));searchBox.getChildren().add(magnifier);
+        VBox menu=new VBox(6);menu.setPadding(new Insets(0,8,0,0));menu.setMinWidth(160);menu.setPrefWidth(180);menu.setMaxWidth(190);
+        VBox area=new VBox(12);area.setMinWidth(0);area.setPadding(new Insets(0,8,0,12));
+        Label heading=label("","section-title");VBox body=new VBox(14);body.setMinWidth(0);area.getChildren().addAll(heading,new Separator(),body);
+        ScrollPane pane=new ScrollPane(area);pane.setFitToWidth(true);pane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);pane.setMinWidth(0);pane.setMinHeight(0);pane.getStyleClass().add("workspace");
+        ScrollPane navScroll=new ScrollPane(menu);navScroll.setFitToWidth(true);navScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);navScroll.setMinWidth(160);navScroll.setPrefWidth(190);navScroll.setMaxWidth(195);navScroll.getStyleClass().add("workspace");
+        Separator divider=new Separator(Orientation.VERTICAL);HBox split=new HBox(8,navScroll,divider,pane);HBox.setHgrow(pane,Priority.ALWAYS);split.setMinHeight(0);
+        Label saved=label(updateText("Salvamento automático","Automatic saving"),"muted");
+        HBox footer=new HBox(7,filterGlyph("filter-check","#4ade80"),saved);footer.setAlignment(Pos.CENTER_RIGHT);
+        VBox shell=new VBox(12,searchBox,split,new Separator(),footer);VBox.setVgrow(split,Priority.ALWAYS);shell.setMinHeight(0);
+        if(workspaceScroll!=null){shell.prefHeightProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(()->Math.max(220,workspaceScroll.getViewportBounds().getHeight()-40),workspaceScroll.viewportBoundsProperty()));shell.maxHeightProperty().bind(shell.prefHeightProperty());}
+        content.getChildren().add(shell);
+        List<Button> buttons=new ArrayList<>();
+        java.util.function.IntConsumer select=index->{
+            settingsSection=index;directSettingsBody=null;body.getChildren().clear();heading.setText(titles[index]);pane.setVvalue(0);
+            for(int i=0;i<buttons.size();i++){Button button=buttons.get(i);button.getStyleClass().removeAll("primary","secondary");button.getStyleClass().add(i==index?"primary":"secondary");button.setGraphic(filterGlyph(glyphs[i],i==index?"#ffffff":effectiveAccent()));}
+            switch(index){
+                case 0 -> {languageSettings(body);notificationSettings(body,true);}
+                case 1 -> {generalSettings(body,true);motionSettingsPage(body);}
+                case 2 -> generalSettings(body,false);
+                case 3 -> notificationSettings(body,false);
+                case 4 -> pairingSettings(body);
+                case 5 -> dataSettings(body);
+                case 6 -> {updateSettings(body);Button repo=new Button("GitHub");repo.getStyleClass().add("secondary");repo.setOnAction(e->getHostServices().showDocument("https://github.com/rickson173/FocusFlow"));Button license=new Button(updateText("Licença MIT","MIT license"));license.getStyleClass().add("secondary");license.setOnAction(e->getHostServices().showDocument("https://github.com/rickson173/FocusFlow/blob/main/LICENSE"));body.getChildren().add(new FlowPane(8,8,repo,license));}
+            }
+        };
+        for(int i=0;i<titles.length;i++){final int index=i;Button button=new Button(titles[i]);button.setAlignment(Pos.CENTER_LEFT);button.setMaxWidth(Double.MAX_VALUE);button.setMinHeight(36);button.setGraphicTextGap(8);button.setOnAction(e->select.accept(index));buttons.add(button);menu.getChildren().add(button);}
+        search.textProperty().addListener((o,a,b)->{
+            String q=java.text.Normalizer.normalize(b.trim().toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");int first=-1;
+            for(int i=0;i<buttons.size();i++){String hay=java.text.Normalizer.normalize((titles[i]+" "+keywords[i]).toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");boolean match=Arrays.stream(q.split("\\s+")).allMatch(hay::contains);buttons.get(i).setVisible(match);buttons.get(i).setManaged(match);if(match&&first<0)first=i;}
+            if(first<0){directSettingsBody=null;heading.setText(updateText("Nenhum resultado","No results"));body.getChildren().setAll(label(updateText("Tente outro termo de busca.","Try another search term."),"muted"));}
+            else if(!buttons.get(settingsSection).isVisible()||body.getChildren().isEmpty()||!heading.getText().equals(titles[settingsSection]))select.accept(first);
+        });
+        select.accept(Math.max(0,Math.min(settingsSection,titles.length-1)));
+    }
+    private void languageSettings(VBox target){
         VBox language = settingsCard(tr("Idioma"), "Português (Brasil) / English (US)", "motion", "#a78bfa");
         ComboBox<String> languages = ModernInputs.language();
         languages.getItems().setAll("Português (Brasil)", "English (US)");
@@ -2343,13 +2628,14 @@ public final class Main extends Application {
         languages.setOnAction(e -> {
             localPrefs.put("ui.language", languages.getSelectionModel().getSelectedIndex() == 1 ? "en" : "pt");
             try { localPrefs.flush(); } catch (java.util.prefs.BackingStoreException ex) { settingsError(ex); }
-            navigation.forEach((key, button) -> button.setText(tr(key)));
+            refreshSidebarLanguage();
             refreshFocusLanguage();
             showPage("Configurações");
         });
         language.getChildren().addAll(languages, label(updateText("Reabra o FocusFlow para atualizar todos os controles.", "Restart FocusFlow to refresh all controls."), "muted"));
-        content.getChildren().add(language);
-        generalSettings();
+        target.getChildren().add(language);
+    }
+    private void updateSettings(VBox target){
         VBox updates=settingsCard(updateText("Atualizações","Updates"),updateText("Versão instalada: ","Installed version: ")+GitHubUpdates.displayVersion(),"motion","#38bdf8");
         if(GitHubUpdates.development()){
             Label publicVersion=label(updateText("Versão pública: não consultada","Public version: not checked"),"muted");
@@ -2372,9 +2658,10 @@ public final class Main extends Application {
             Button checkUpdate=new Button(updateText("Verificar atualizações","Check for updates"));checkUpdate.getStyleClass().add("secondary");checkUpdate.setOnAction(e->checkPublicRelease(true));
             updates.getChildren().addAll(label(updateText("Releases oficiais do GitHub. Verificação automática a cada 30 minutos.","Official GitHub releases. Automatic checks every 30 minutes."),"muted"),checkUpdate);
         }
-        content.getChildren().add(updates);
-        motionSettingsPage();
-        VBox p=settingsCard(tr("Notificações e segundo plano"),tr("Lembretes, sons e execução na bandeja."),"bell","#d97706");
+        target.getChildren().add(updates);
+    }
+    private void notificationSettings(VBox target,boolean general){
+        VBox p=settingsCard(general?updateText("Comportamento da janela","Window behavior"):tr("Notificações e segundo plano"),general?updateText("Execução na bandeja.","System tray behavior."):updateText("Lembretes e sons.","Reminders and sounds."),general?"gear":"bell","#d97706");
         CheckBox sound=new CheckBox(tr("Som ao terminar um intervalo")),focus=new CheckBox(tr("Notificar término do foco")),rest=new CheckBox(tr("Notificar término do descanso")),task=new CheckBox(tr("Lembrar tarefas vencidas ou com prazo hoje")),goal=new CheckBox(tr("Lembrar metas que vencem hoje ou amanhã")),tray=new CheckBox(tr("Permitir encolher para a bandeja ao fechar (X)"));
         sound.setSelected(notifications.sound());focus.setSelected(notifications.focus());rest.setSelected(notifications.rest());task.setSelected(notifications.tasks());goal.setSelected(notifications.goals());tray.setSelected(notifications.tray());
         var controls=List.of(sound,focus,rest,task,goal,tray);
@@ -2392,10 +2679,10 @@ public final class Main extends Application {
         };
         for(var check:controls){check.setDisable(!notificationWritable);check.selectedProperty().addListener((o,a,b)->autoSave.run());}
         if(!trayAvailable()){tray.setDisable(true);tray.setTooltip(new Tooltip(tr("Bandeja do sistema indisponível neste computador.")));}
-        p.getChildren().addAll(controls);
-        if(!notificationWritable)p.getChildren().add(label(tr("Arquivo de preferências inválido. Preservado; salvamento bloqueado."),"muted"));content.getChildren().add(p);
+        p.getChildren().addAll(general?List.of(tray):List.of(sound,focus,rest,task,goal));
+        if(!notificationWritable)p.getChildren().add(label(tr("Arquivo de preferências inválido. Preservado; salvamento bloqueado."),"muted"));target.getChildren().add(p);
     }
-    private void motionSettingsPage(){
+    private void motionSettingsPage(VBox target){
         VBox p=settingsCard(tr("Animações e desempenho"),tr("Personalize a fluidez da interface."),"motion","#a78bfa");
         ComboBox<MotionSettings.Level> level=ModernInputs.combo(); level.getItems().setAll(MotionSettings.Level.values()); level.setValue(MotionSettings.level());
         level.setConverter(new javafx.util.StringConverter<MotionSettings.Level>() {
@@ -2438,7 +2725,7 @@ public final class Main extends Application {
         };
         level.valueProperty().addListener((o,a,b)->autoSave.run());
         checks.values().forEach(v->v.selectedProperty().addListener((o,a,b)->autoSave.run()));
-        content.getChildren().add(p);
+        target.getChildren().add(p);
     }
     private String effectiveAccent() {
         if (cosmicTheme) return preferences.light()?"#6342ae":"#8260d5";
@@ -2504,7 +2791,7 @@ public final class Main extends Application {
         StackPane tile = new StackPane(settingsGlyph(kind, color));
         tile.getStyleClass().add("dialog-icon-box");
         tile.setStyle("-fx-background-color: "+color+"22; -fx-background-radius: 14;");
-        tile.setMinSize(44,44); tile.setPrefSize(44,44); tile.setMaxSize(44,44);
+        tile.setMinSize(34,34); tile.setPrefSize(34,34); tile.setMaxSize(34,34);
         Label heading = label(title, "section-title");
         Label message = label(text, "muted");
         message.setWrapText(true); message.setMaxWidth(420);
@@ -2526,6 +2813,17 @@ public final class Main extends Application {
         sheets.add(getClass().getResource("/css/modern-inputs.css").toExternalForm());
         sheets.add(getClass().getResource("/css/task-editor.css").toExternalForm());
         return sheets;
+    }
+    private void neutralSaveButton(Button button) {
+        String original = button.getStyle();
+        Runnable refresh = () -> button.setStyle(button.isDisabled()
+            ? original + "; -fx-background-color: " + (preferences.light()?"#e1e1e1":"#292929")
+                + "; -fx-border-color: " + (preferences.light()?"#cecece":"#393939")
+                + "; -fx-text-fill: " + (preferences.light()?"#777777":"#939393")
+                + "; -fx-opacity: 1; -fx-background-insets: 0; -fx-effect: null;"
+            : original);
+        button.disabledProperty().addListener((o,a,b)->refresh.run());
+        refresh.run();
     }
     private <T> Optional<T> showThemedDialog(Dialog<T> dialog) {
         DialogPane pane = dialog.getDialogPane();
@@ -2565,8 +2863,7 @@ public final class Main extends Application {
         slimePet.setTheme(cosmicTheme ? "cosmic" : fireTheme ? "fire" : snowTheme ? "snow" : "classic");
     }
     private void refreshBrandClock(){
-        brandClock.configure(cosmicTheme?PixelClockArt.Theme.COSMIC:fireTheme?PixelClockArt.Theme.FIRE:snowTheme?PixelClockArt.Theme.SNOW:PixelClockArt.Theme.CLASSIC,
-            MotionSettings.decorative(MotionSettings.Effect.NAVIGATION));
+        if(animatedWordmark!=null) animatedWordmark.configure(MotionSettings.decorative(MotionSettings.Effect.NAVIGATION));
     }
     private boolean snowMotion(){return MotionSettings.level()==MotionSettings.Level.EQUILIBRADA || MotionSettings.level()==MotionSettings.Level.COMPLETA;}
     private void setElementalTheme(String theme) throws java.util.prefs.BackingStoreException {
@@ -2585,7 +2882,7 @@ public final class Main extends Application {
         }
         snowTheme = nextSnow; fireTheme = nextFire; cosmicTheme=nextCosmic; applyTheme(); renderTimer();
     }
-    private void elementalSettings(javafx.scene.Node accent){
+    private void elementalSettings(VBox target,javafx.scene.Node accent){
         VBox card=settingsCard(tr("Temas elementais"),tr("Escolha a atmosfera do seu espaço de foco."),"snowflake","#38a6d1");
         ToggleGroup group=new ToggleGroup();
         ToggleButton classic=new ToggleButton(tr("Clássico"),settingsGlyph("appearance","#718ba0"));
@@ -2611,7 +2908,7 @@ public final class Main extends Application {
         GridPane themeGrid=new GridPane();themeGrid.setHgap(10);themeGrid.setVgap(10);
         for(int i=0;i<2;i++){var column=new ColumnConstraints();column.setPercentWidth(50);column.setHgrow(Priority.ALWAYS);column.setFillWidth(true);themeGrid.getColumnConstraints().add(column);}
         int index=0;for(var button:List.of(classic,snow,fire,cosmic)){button.setMinWidth(0);button.setPrefHeight(50);button.setMaxWidth(Double.MAX_VALUE);themeGrid.add(button,index%2,index/2);index++;}
-        card.getChildren().add(themeGrid);content.getChildren().add(card);
+        card.getChildren().add(themeGrid);target.getChildren().add(card);
     }
     private void settingsError(Exception ex){showThemedDialog(new Alert(Alert.AlertType.ERROR,tr("Não foi possível concluir: ")+ex.getMessage()));}
     private void saveGeneral(AppSettings.Options options)throws java.io.IOException{
@@ -2665,9 +2962,9 @@ public final class Main extends Application {
         slimePet.setEnabled(enabled);
     }
 
-    private void pairingSettings(){
+    private void pairingSettings(VBox target){
         VBox card=settingsCard(tr("Sincronização"),tr("Mantenha seus dispositivos atualizados."),"floating","#38bdf8");
-        VBox body=new VBox(10); card.getChildren().add(body);content.getChildren().add(card);
+        VBox body=new VBox(10); card.getChildren().add(body);target.getChildren().add(card);
         directSettingsBody=body;refreshSyncCenter(body,0);
     }
     private void startNearby()throws Exception{if(nearbyResponder!=null)return;String name=System.getenv("COMPUTERNAME");nearbyResponder=new NearbyDevices.Responder(LocalData.deviceId(),name==null?"FocusFlow PC":name,NearbyDevices.PC);syncCenter.directEnabled(true);}
@@ -2971,8 +3268,20 @@ public final class Main extends Application {
         }catch(Exception ex){settingsError(ex);}
     }
 
-    private void generalSettings(){
-        VBox p=settingsCard(tr("Aparência e duração padrão"),tr("Personalize o tema e os intervalos de foco."),"appearance","#38bdf8");
+    private HBox settingsDuration(Spinner<Integer> value,int max){
+        Button minus=new Button("−"),plus=new Button("+");
+        for(Button b:List.of(minus,plus)){b.getStyleClass().addAll("secondary","goal-step-button");b.setDisable(!preferencesWritable);}
+        minus.setAccessibleText(updateText("Diminuir duração","Decrease duration"));plus.setAccessibleText(updateText("Aumentar duração","Increase duration"));
+        minus.setOnAction(e->value.decrement());plus.setOnAction(e->value.increment());
+        TextField amount=new TextField(value.getValue().toString());amount.setAlignment(Pos.CENTER);amount.setPrefWidth(65);amount.setMinWidth(45);amount.setDisable(!preferencesWritable);
+        amount.setTextFormatter(new TextFormatter<String>(change->change.getControlNewText().matches("[0-9]{0,3}")?change:null));
+        amount.textProperty().addListener((o,a,b)->{if(!b.isEmpty()){int n=Integer.parseInt(b);if(n>=1&&n<=max)value.getValueFactory().setValue(n);}});
+        amount.focusedProperty().addListener((o,a,b)->{if(!b)amount.setText(value.getValue().toString());});
+        value.valueProperty().addListener((o,a,b)->{if(!amount.getText().equals(b.toString()))amount.setText(b.toString());});
+        HBox row=new HBox(5,minus,amount,plus);row.setAlignment(Pos.CENTER_LEFT);return row;
+    }
+    private void generalSettings(VBox target,boolean appearance){
+        VBox p=settingsCard(appearance?updateText("Tema da interface","Interface theme"):updateText("Durações padrão","Default durations"),appearance?updateText("Personalize as cores do aplicativo.","Personalize application colors."):updateText("Configure os intervalos de foco e descanso.","Configure focus and break intervals."),appearance?"appearance":"clock","#38bdf8");
         CheckBox light=new CheckBox(tr("Tema claro"));light.setSelected(preferences.light());
         var accentChoice = new javafx.beans.property.SimpleObjectProperty<AppSettings.Accent>(preferences.accent());
         javafx.scene.Node accent = accentPicker(accentChoice);
@@ -2997,18 +3306,32 @@ public final class Main extends Application {
         rest.valueProperty().addListener((o,a,b)->autoSave.run());
         light.setDisable(!preferencesWritable); accent.setDisable(!preferencesWritable);
         focus.setDisable(!preferencesWritable); rest.setDisable(!preferencesWritable);
-        p.getChildren().addAll(light,settingsField(tr("Cor do tema"),accent,"appearance"),settingsField(tr("Foco padrão (min)"),focus,"clock"),settingsField(tr("Descanso padrão (min)"),rest,"clock"));
-        if(!preferencesWritable)p.getChildren().add(label(tr("Preferências inválidas. Arquivo preservado."),"muted"));content.getChildren().add(p);
+        if(appearance){
+            ToggleButton darkChoice=new ToggleButton(updateText("Escuro","Dark"),filterGlyph("cosmic","#a78bfa")),lightChoice=new ToggleButton(updateText("Claro","Light"),filterGlyph("motion","#eab308"));
+            ToggleGroup themes=new ToggleGroup();for(ToggleButton button:List.of(darkChoice,lightChoice)){button.setToggleGroup(themes);button.getStyleClass().add("elemental-choice");button.setMaxWidth(Double.MAX_VALUE);button.setDisable(!preferencesWritable);HBox.setHgrow(button,Priority.ALWAYS);}
+            themes.selectToggle(light.isSelected()?lightChoice:darkChoice);
+            themes.selectedToggleProperty().addListener((o,a,b)->{if(b==null){themes.selectToggle(light.isSelected()?lightChoice:darkChoice);return;}light.setSelected(b==lightChoice);});
+            light.selectedProperty().addListener((o,a,b)->themes.selectToggle(b?lightChoice:darkChoice));
+            p.getChildren().addAll(new HBox(8,darkChoice,lightChoice),settingsField(tr("Cor do tema"),accent,"appearance"));
+        }else{
+            VBox focusBox=new VBox(6,label(tr("Foco padrão (min)"),"muted"),settingsDuration(focus,180));
+            VBox restBox=new VBox(6,label(tr("Descanso padrão (min)"),"muted"),settingsDuration(rest,60));
+            HBox durations=new HBox(16,focusBox,restBox);durations.setAlignment(Pos.CENTER_LEFT);
+            Label cycle=label("","muted");Runnable refresh=()->cycle.setText(updateText("Duração do ciclo: ","Cycle duration: ")+(focus.getValue()+rest.getValue())+" min");focus.valueProperty().addListener((o,a,b)->refresh.run());rest.valueProperty().addListener((o,a,b)->refresh.run());refresh.run();p.getChildren().addAll(durations,cycle);
+        }
+        if(!preferencesWritable)p.getChildren().add(label(tr("Preferências inválidas. Arquivo preservado."),"muted"));target.getChildren().add(p);
 
-        elementalSettings(accent);
+        if(!appearance)return;
+        elementalSettings(target,accent);
         VBox pet=settingsCard(tr("Mascote slime"),tr("Um pet fofo e engraçado para fazer companhia."),"fun","#a78bfa");
         CheckBox slimeToggle=new CheckBox(tr("Ativar pet slime roxo")); slimeToggle.setSelected(slimePetEnabled);
         slimeToggle.setOnAction(e -> {
             try { setSlimePetEnabled(slimeToggle.isSelected()); }
             catch(Exception ex) { slimeToggle.setSelected(slimePetEnabled); settingsError(ex); }
         });
-        pet.getChildren().add(slimeToggle); content.getChildren().add(pet);
-        pairingSettings();
+        pet.getChildren().add(slimeToggle); target.getChildren().add(pet);
+    }
+    private void dataSettings(VBox target){
         VBox data=settingsCard(tr("Dados e backup"),tr("Proteja, exporte e recupere seus dados locais."),"backup","#22c55e");
         Button backup=new Button(tr("Criar backup ZIP")),restore=new Button(tr("Restaurar backup")),csv=new Button(tr("Exportar histórico CSV")),folder=new Button(tr("Abrir pasta de dados"));
         backup.setOnAction(e->{try{var file=chooseFile(true,tr("Salvar backup"),"zip");if(file!=null){DataBackup.exportZip(AppSettings.directory(),file);notifyUser("Backup",tr("Backup salvo."),false);}}catch(Exception ex){settingsError(ex);}});
@@ -3016,7 +3339,7 @@ public final class Main extends Application {
         csv.setDisable(!sessionsWritable);csv.setOnAction(e->{try{var file=chooseFile(true,tr("Exportar histórico"),"csv");if(file!=null){DataBackup.csv(file,sessions);notifyUser(tr("Histórico"),tr("CSV exportado."),false);}}catch(Exception ex){settingsError(ex);}});
         folder.setOnAction(e->{try{var dir=AppSettings.directory();java.nio.file.Files.createDirectories(dir);java.awt.Desktop.getDesktop().open(dir.toFile());}catch(Exception ex){settingsError(ex);}});
         settingsButton(backup,"download","#4ade80",false); settingsButton(restore,"upload","#60a5fa",false); settingsButton(csv,"file","#a78bfa",false); settingsButton(folder,"folder","#eab308",false);
-        FlowPane actions=new FlowPane(10,10,backup,restore,csv,folder);data.getChildren().addAll(actions,label(tr("Backup inclui objetivos, tarefas, histórico e preferências. Guarde uma cópia fora do computador."),"muted"));content.getChildren().add(data);
+        FlowPane actions=new FlowPane(10,10,backup,restore,csv,folder);data.getChildren().addAll(actions,label(tr("Backup inclui objetivos, tarefas, histórico e preferências. Guarde uma cópia fora do computador."),"muted"));target.getChildren().add(data);
         VBox danger=settingsCard(tr("Limpeza geral"),tr("Recomece sua experiência no FocusFlow."),"reset","#ef4444");
         Button wipe=new Button(tr("Limpar dados, criar dump e sincronizar limpeza")); settingsButton(wipe,"trash","#ef4444",false); wipe.getStyleClass().add("settings-danger");
         wipe.setOnAction(e->resetAllData());
@@ -3026,8 +3349,8 @@ public final class Main extends Application {
         var explanation=label(tr("Ao limpar os dados, um arquivo de recuperação será criado automaticamente. Backups existentes serão preservados."),"muted"); explanation.setWrapText(true);
         var location=new HBox(8,settingsGlyph("folder","#eab308"),label(tr("Documentos/FocusFlow/"),"muted")); location.setAlignment(Pos.CENTER_LEFT);
         danger.getChildren().addAll(explanation,location,wipe,dumps);
-        content.getChildren().add(danger);
+        target.getChildren().add(danger);
 
     }
-    @Override public void stop() { if(developmentTranslationTicker!=null)developmentTranslationTicker.stop();if(releaseTicker!=null)releaseTicker.stop();if(releaseStartup!=null)releaseStartup.stop();if(syncTicker!=null)syncTicker.stop(); exiting=true;networkGeneration++;networkProbe.shutdown();try{networkProbe.awaitTermination(5,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException ex){Thread.currentThread().interrupt();}if(!networkProbe.isTerminated())networkProbe.shutdownNow(); stopNearby(); syncCenter.close(); LocalData.close(); brandClock.close(); snowEffect.close(); fireEffect.close(); cosmicEffect.close(); desktopToast.close(); confetti.stop(); slimePet.close(); ringPulse.stop(); timerMotion.stop(); pageTransitions.reset(content); if(navSlide!=null) navSlide.stop(); floatingClock.close(); if(ticker!=null) ticker.stop();if(reminderTicker!=null)reminderTicker.stop();removeTray(); }
+    @Override public void stop() { if(developmentTranslationTicker!=null)developmentTranslationTicker.stop();if(releaseTicker!=null)releaseTicker.stop();if(releaseStartup!=null)releaseStartup.stop();if(syncTicker!=null)syncTicker.stop(); exiting=true;networkGeneration++;networkProbe.shutdown();try{networkProbe.awaitTermination(5,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException ex){Thread.currentThread().interrupt();}if(!networkProbe.isTerminated())networkProbe.shutdownNow(); stopNearby(); syncCenter.close(); LocalData.close(); if(animatedWordmark!=null)animatedWordmark.close(); snowEffect.close(); fireEffect.close(); cosmicEffect.close(); desktopToast.close(); confetti.stop(); slimePet.close(); ringPulse.stop(); timerMotion.stop(); pageTransitions.reset(content); if(navSlide!=null) navSlide.stop(); floatingClock.close(); if(ticker!=null) ticker.stop();if(reminderTicker!=null)reminderTicker.stop();removeTray(); }
 }
